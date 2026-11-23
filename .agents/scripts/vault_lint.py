@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 vault_lint.py - Linter higieny i spójności sejfu Obsidian.
-Weryfikuje regułę Pulpitu, martwe wikilinki, osierocone notatki i brakujące tagi.
+Weryfikuje regułę Pulpitu, martwe wikilinki, osierocone notatki, brakujące tagi,
+błędy składni etykiet krawędzi Mermaid oraz zakazane znaki pauz/półpauz.
 Zero zewnętrznych zależności: używa wyłącznie biblioteki standardowej Pythona 3.
 """
 
@@ -66,6 +67,21 @@ def cel_istnieje(cel: str, mapa_plikow: dict, mapa_nazw: dict) -> bool:
 
     return False
 
+def sprawdz_mermaid_i_pauzy(tresc: str) -> tuple[list, list]:
+    """Wykrywa niecytowane nawiasy w etykietach krawędzi Mermaid oraz zakazane znaki pauz/półpauz."""
+    bledy_mermaid = []
+    for blok in re.findall(r"```mermaid\s*\n([\s\S]*?)```", tresc):
+        for linia in blok.splitlines():
+            for etykieta in re.findall(r"\|([^|\n]+)\|", linia):
+                s = etykieta.strip()
+                if ("(" in s or ")" in s) and not (s.startswith('"') and s.endswith('"')):
+                    bledy_mermaid.append(s)
+
+    czysty = usun_bloki_kodu(tresc)
+    bledy_pauz = [i + 1 for i, linia in enumerate(czysty.splitlines()) if "\u2014" in linia or "\u2013" in linia]
+    return bledy_mermaid, bledy_pauz
+
+
 def uruchom_audyt(sejf_dir: Path) -> int:
     if not sejf_dir.exists():
         print(f"❌ Błąd: Katalog sejfu nie istnieje: {sejf_dir}")
@@ -77,8 +93,6 @@ def uruchom_audyt(sejf_dir: Path) -> int:
         return 0
 
     # Budujemy mapy plików do szybkiego wyszukiwania
-    # mapa_plikow: np. "zadania/zadania" -> Path
-    # mapa_nazw: np. "zadania" -> list[Path]
     mapa_plikow = {}
     mapa_nazw = {}
 
@@ -99,6 +113,8 @@ def uruchom_audyt(sejf_dir: Path) -> int:
     martwe_linki = []
     brakujace_tagi = []
     puste_pliki = []
+    bledy_mermaid = []
+    bledy_pauz = []
     linki_wychodzace = {p: set() for p in wszystkie_pliki}
     linki_przychodzace = {p: set() for p in wszystkie_pliki}
 
@@ -129,13 +145,11 @@ def uruchom_audyt(sejf_dir: Path) -> int:
             if not cel_istnieje(link, mapa_plikow, mapa_nazw):
                 martwe_linki.append((rel_path, link))
             else:
-                # Zapisujemy relacje dla analizy osierocenia
                 linki_wychodzace[plik].add(link.lower())
                 cel_norm = link.replace("\\", "/").strip().lower()
                 if cel_norm.endswith(".md"):
                     cel_norm = cel_norm[:-3]
-                
-                # Oznaczamy pliki docelowe
+
                 docelowy = mapa_plikow.get(cel_norm)
                 if not docelowy:
                     pasujace = mapa_nazw.get(Path(cel_norm).name, [])
@@ -150,16 +164,21 @@ def uruchom_audyt(sejf_dir: Path) -> int:
             if not ma_tagi(tresc):
                 brakujace_tagi.append(rel_path)
 
-    # 5. Wykrywanie osieroconych notatek (brak linków przychodzących i wychodzących)
+        # 5. Składnia Mermaid (niecytowane nawiasy w etykietach krawędzi) oraz zakaz pauz/półpauz
+        m_err, p_err = sprawdz_mermaid_i_pauzy(tresc)
+        for etykieta in m_err:
+            bledy_mermaid.append((rel_path, etykieta))
+        if p_err:
+            bledy_pauz.append((rel_path, p_err))
+
+    # 6. Wykrywanie osieroconych notatek (brak linków przychodzących i wychodzących)
     osierocone = []
     for plik in wszystkie_pliki:
         if plik.name.lower() == "pulpit.md":
             continue
-        # Jeśli notatka nie ma linków przychodzących i sama nigdzie nie linkuje
         if len(linki_przychodzace[plik]) == 0 and len(linki_wychodzace[plik]) == 0:
             osierocone.append(plik.relative_to(sejf_dir).as_posix())
 
-    # Raport końcowy
     print("=" * 60)
     print(" 🔍 RAPORT AUDYTU SEJFU OBSIDIAN (Vault Lint)")
     print("=" * 60)
@@ -167,7 +186,10 @@ def uruchom_audyt(sejf_dir: Path) -> int:
     print(f"📂 Ścieżka sejfu: {sejf_dir}")
     print("-" * 60)
 
-    liczba_problemow = len(bledy_pulpitu) + len(martwe_linki) + len(osierocone) + len(puste_pliki) + len(brakujace_tagi)
+    liczba_problemow = (
+        len(bledy_pulpitu) + len(martwe_linki) + len(osierocone)
+        + len(puste_pliki) + len(brakujace_tagi) + len(bledy_mermaid) + len(bledy_pauz)
+    )
 
     if liczba_problemow == 0:
         print("✨ Gratulacje! Twój sejf jest w 100% czysty i zgodny ze standardami:")
@@ -175,6 +197,7 @@ def uruchom_audyt(sejf_dir: Path) -> int:
         print("   - Wszystkie wikilinki wskazują na istniejące pliki.")
         print("   - Brak osieroconych notatek i pustych plików.")
         print("   - Projekty i baza wiedzy posiadają spójne tagi.")
+        print("   - Brak błędów składni etykiet Mermaid i zakazanych pauz.")
         print("=" * 60)
         return 0
 
@@ -203,6 +226,16 @@ def uruchom_audyt(sejf_dir: Path) -> int:
         print(f"\n📄 Puste notatki ({len(puste_pliki)}):")
         for plik in puste_pliki:
             print(f"   * {plik}")
+
+    if bledy_mermaid:
+        print(f"\n📊 Błędy składni Mermaid - niecytowane nawiasy w etykietach |...| ({len(bledy_mermaid)}):")
+        for plik, etykieta in bledy_mermaid:
+            print(f"   * {plik}: |{etykieta}|")
+
+    if bledy_pauz:
+        print(f"\n✏️  Zakazane znaki pauzy/półpauzy (m-dash / en-dash) ({len(bledy_pauz)}):")
+        for plik, linie in bledy_pauz:
+            print(f"   * {plik} (linie: {', '.join(map(str, linie))})")
 
     print("\n" + "=" * 60)
     print(f"Łącznie wykryto uwag: {liczba_problemow}")

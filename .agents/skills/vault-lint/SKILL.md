@@ -1,11 +1,11 @@
 ---
 name: vault-lint
-description: Audyt higieny sejfu Obsidian. Uruchamiaj na żądanie użytkownika lub cyklicznie, aby wykryć naruszenia reguły Pulpitu, martwe wikilinki, osierocone notatki i brakujące tagi.
+description: Audyt higieny sejfu Obsidian. Uruchamiaj na żądanie użytkownika, cyklicznie lub po większych edycjach notatek, aby wykryć naruszenia reguły Pulpitu, martwe wikilinki, osierocone notatki, brakujące tagi, błędy etykiet Mermaid oraz zakazane pauzy.
 ---
 
 # 🧹 Skill: Vault Lint (Audyt Higieny i Spójności Sejfu)
 
-Ta umiejętność służy do weryfikacji zdrowia i czystości sejfu Obsidian (`sejf/`). Zapobiega degradacji bazy wiedzy, powstawaniu martwych linków oraz zaśmiecaniu widoku grafu.
+Ta umiejętność służy do weryfikacji zdrowia i czystości sejfu Obsidian (`sejf/`). Zapobiega degradacji bazy wiedzy, powstawaniu martwych linków, błędom składni diagramów Mermaid oraz zaśmiecaniu widoku grafu.
 
 ---
 
@@ -24,7 +24,7 @@ python .agents/scripts/vault_lint.py
 ## 🔍 Weryfikowane Obszary
 
 1. **Reguła Pulpitu (Higiena Grafu Wiedzy):**
-   * Żadna notatka podrzędna (z folderów `Projekty/`, `Baza Wiedzy/`, `Zadania/`, `Daily Notes/`) nie może linkować wstecznie do `[[Pulpit]]`.
+   * Żadna notatka podrzędna (z folderów `Projekty/`, `Baza Wiedzy/`, `Zadania/`, `Spotkania/`, `Daily Notes/`) nie może linkować wstecznie do `[[Pulpit]]`.
    * Tylko `Pulpit.md` linkuje do głównych hubów. Naruszenia są flagowane jako błędy niszczące czytelność grafu powiązań.
 
 2. **Martwe Wikilinki:**
@@ -39,6 +39,12 @@ python .agents/scripts/vault_lint.py
 5. **Puste Notatki:**
    * Pliki o zerowej objętości lub pozbawione treści.
 
+6. **Składnia Etykiet Mermaid (`|"..."|`):**
+   * Wykrywa niecytowane nawiasy `(` lub `)` wewnątrz etykiet krawędzi Mermaid `|...|`, które powodują błąd parsera w Obsidianie (np. `|Tekst (info)|` zamiast `|"Tekst (info)"|`).
+
+7. **Zakazane Znaki Pauzy i Półpauzy (Czysta Typografia):**
+   * Wykrywa znaki m-dash (`—`) oraz en-dash (`–`) poza blokami kodu, wymuszając stosowanie zwykłych łączników `-` lub dwukropków `:`.
+
 ---
 
 ## 🛠️ Procedura Naprawcza po Audycie
@@ -48,4 +54,5 @@ python .agents/scripts/vault_lint.py
    * Dla naruszeń Pulpitu: zaproponuj usunięcie linku `[[Pulpit]]` lub zastąpienie go linkiem do właściwego huba kategorii.
    * Dla martwych wikilinków: zapytaj czy utworzyć brakującą notatkę ze szablonu, czy poprawić literówkę w nazwie.
    * Dla osieroconych notatek: zaproponuj powiązanie ich z odpowiednim projektem lub bazą wiedzy.
+   * Dla błędów Mermaid i pauz: popraw je automatycznie w plikach.
 3. **Akceptacja i wdrożenie:** Po potwierdzeniu przez użytkownika wprowadź poprawki bezpośrednio w plikach sejfu.

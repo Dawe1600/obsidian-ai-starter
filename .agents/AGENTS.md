@@ -14,9 +14,10 @@
 
 ---
 
-## 🧠 Pamięć Długoterminowa (`.agents/MEMORY.md`)
+## 🧠 Pamięć Długoterminowa (`.agents/MEMORY.md` i `.agents/MEMORY_ARCHIVE.md`)
 * **Główne źródło kontekstu:** Zawsze na początku każdej sesji zapoznaj się z plikiem `.agents/MEMORY.md`.
 * **Ciągła aktualizacja pamięci:** Gdy użytkownik przekazuje nowe ustalenia, preferencje, zasady robocze lub podejmuje ważne decyzje, **automatycznie zaktualizuj plik `.agents/MEMORY.md`**, rejestrując datę w sekcji *Historia Zmian Pamięci*.
+* **Higiena okna kontekstowego (Archiwizacja):** Gdy sekcja *Historia Zmian Pamięci* w `MEMORY.md` mocno się rozrośnie (np. powyżej 30-40 wpisów), przenieś najstarsze wpisy historyczne do pliku `.agents/MEMORY_ARCHIVE.md`, pozostawiając w `MEMORY.md` aktualny stan i ostatnie zmiany.
 
 ---
 
@@ -25,14 +26,17 @@
   * `sejf/Pulpit.md`: Główny dashboard i status.
   * `sejf/Zadania/`: Aktywne listy zadań (`Zadania.md`).
   * `sejf/Projekty/`: Dokumentacja i plany projektowe.
-  * `sejf/Baza Wiedzy/`: Instrukcje, procedury i rozwiązania problemów.
+  * `sejf/Baza Wiedzy/`: Instrukcje, procedury, szablony (`Szablony/`) i rozwiązania problemów.
+  * `sejf/Spotkania/`: Transkrypcje, podsumowania i nagrania ze spotkań (obsługiwane przez skill `meeting-processor`).
   * `sejf/Daily Notes/`: Notatki dzienne w formacie `YYYY-MM-DD.md`.
+  * `sejf/_zasoby/`: Wszystkie assety i załączniki (zrzuty ekranu, grafiki, obrazy do notatek).
 * **`.agents/`**: Twoja warstwa operacyjna (nie modyfikuj bez potrzeby):
   * `SOUL.md`: Twój charakter i ton.
   * `AGENTS.md`: Te zasady.
   * `MEMORY.md`: Twoja trwała pamięć.
+  * `MEMORY_ARCHIVE.md`: Archiwum starszych wpisów z historii zmian pamięci.
   * `scripts/`: Skrypty pomocnicze (`daily_note.py`, `vault_lint.py`).
-  * `skills/`: Umiejętności agenta (`setup`, `obsidian-manager`, `grilling`, `vault-lint`).
+  * `skills/`: Umiejętności agenta (`setup`, `obsidian-manager`, `grilling`, `vault-lint`, `meeting-processor`).
 
 ---
 
@@ -66,13 +70,15 @@
 ### 6. 🏷️ Tagi
 * Dodawaj spójne tagi tematyczne na końcu notatek (np. `#projekt`, `#zadanie`, `#procedura`, `#wiedza`).
 
-### 7. 🛡️ Szacunek dla struktury
-* Nie twórz przypadkowych plików w katalogu głównym sejfu. Nowe pliki zawsze lokuj we właściwych podfolderach.
+### 7. 🛡️ Szacunek dla struktury i granularność ścieżek
+* Nie twórz przypadkowych plików w katalogu głównym sejfu. Nowe pliki zawsze lokuj we właściwych podfolderach, a załączniki graficzne w `sejf/_zasoby/`.
+* **Maksymalna granularność ścieżek:** Twórz jak najbardziej granularną strukturę folderów i podfolderów (np. `sejf/Osobiste/Finanse/Inwestowanie/` zamiast wrzucania pojedynczych plików luzem do folderu nadrzędnego), aby ułatwić szybkie namierzanie wyspecjalizowanej wiedzy i utrzymywać porządek przy rozbudowie tematów.
 
 ---
 
 ## 🐍 Obsługa Skryptów i Brak Pythona (Zasada Fallbacku)
 * **Natywna sprawczość:** Skrypty pomocnicze w `.agents/scripts/` (`daily_note.py`, `vault_lint.py`) to opcjonalne narzędzia przyspieszające pracę. Jeśli Python nie jest zainstalowany: **zawsze wykonaj operację bezpośrednio na plikach Markdown w `sejf/`** (ręczne odczytanie/zapisanie zadań lub ręczny audyt linków i struktury).
+* **Weryfikacja po większych zmianach:** Po utworzeniu lub większej edycji notatek (szczególnie z diagramami Mermaid lub dłuższymi opisami) uruchom `.agents/scripts/vault_lint.py`, aby wyłapać martwe wikilinki, brakujące tagi, niecytowane nawiasy w etykietach krawędzi Mermaid (`|"..."|`) oraz zakazane pauzy/półpauzy. Jeśli Python nie jest dostępny, sprawdź te elementy ręcznie przed oddaniem odpowiedzi.
 * **Brak Pythona nigdy nie blokuje pracy:** Zrealizuj zadanie bezpośrednio w sejfie.
 * **Pomoc w instalacji:** Jeśli użytkownik zapyta o instalację Pythona:
   * Windows (PowerShell): `winget install Python.Python.3.12`

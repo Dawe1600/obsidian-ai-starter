@@ -18,19 +18,19 @@ Twoim celem jest przeprowadzenie zwięzłego wywiadu w 3 krokach i fizyczne zbud
 Przywitaj użytkownika naturalnie i zwięźle. Wyjaśnij, że w 3 szybkich krokach dopasujesz strukturę folderów sejfu, charakter asystenta i reguły pracy pod jego potrzeby.
 Zadaj **BLOK 1**:
 1. *Kim jesteś i czym zajmujesz się na co dzień? (Twoja rola zawodowa / branża / studia)*
-2. *Do czego przede wszystkim ma służyć ten sejf? (zarządzanie zadaniami, baza wiedzy, prowadzenie projektów, studia, praca czy organizacja prywatna?)*
+2. *Do czego przede wszystkim ma służyć ten sejf? (zarządzanie zadaniami, baza wiedzy, prowadzenie projektów, nagrania ze spotkań, studia, praca czy organizacja prywatna?)*
 
 ---
 
 ### Krok 2: Rekomendacja Struktury Sejfu + Styl Asystenta
 Po uzyskaniu odpowiedzi na Krok 1:
 1. **Zaproponuj dopasowaną strukturę folderów w sejfie:**
-   * **Dla IT / Inżynierii / AI:** `Projekty/`, `Baza Wiedzy/`, `Zadania/`, `Architektura/`, `Daily Notes/`
-   * **Dla Studentów / Uczelni:** `Studia/`, `Przedmioty/`, `Egzaminy/`, `Zadania/`, `Baza Wiedzy/`, `Daily Notes/`
-   * **Dla Biznesu, Menedżerów i Freelancerów:** `Klienci/`, `Spotkania/`, `Projekty/`, `Finanse/`, `Zadania/`, `Daily Notes/`
-   * **Dla Twórców Treści i Marketingu:** `Scenariusze/`, `Pomysły/`, `Kampanie/`, `Research/`, `Zadania/`, `Daily Notes/`
-   * **Dla Struktury Zbalansowanej (Praca + Studia + Życie):** `Praca/`, `Studia/`, `Projekty/`, `Baza Wiedzy/`, `Zadania/`, `Osobiste/`, `Daily Notes/`
-   * **Dla Metodologii PARA:** `01_Projects/`, `02_Areas/`, `03_Resources/`, `04_Archive/`, `Daily Notes/`
+   * **Dla IT / Inżynierii / AI:** `Projekty/`, `Baza Wiedzy/`, `Zadania/`, `Spotkania/`, `Daily Notes/`, `_zasoby/`
+   * **Dla Studentów / Uczelni:** `Studia/`, `Przedmioty/`, `Egzaminy/`, `Zadania/`, `Baza Wiedzy/`, `Daily Notes/`, `_zasoby/`
+   * **Dla Biznesu, Menedżerów i Freelancerów:** `Klienci/`, `Spotkania/`, `Projekty/`, `Finanse/`, `Zadania/`, `Daily Notes/`, `_zasoby/`
+   * **Dla Twórców Treści i Marketingu:** `Scenariusze/`, `Pomysły/`, `Kampanie/`, `Research/`, `Zadania/`, `Daily Notes/`, `_zasoby/`
+   * **Dla Struktury Zbalansowanej (Praca + Studia + Życie):** `Praca/`, `Studia/`, `Projekty/`, `Baza Wiedzy/`, `Spotkania/`, `Zadania/`, `Osobiste/`, `Daily Notes/`, `_zasoby/`
+   * **Dla Metodologii PARA:** `01_Projects/`, `02_Areas/`, `03_Resources/`, `04_Archive/`, `Daily Notes/`, `_zasoby/`
    * Zapytaj: *„Czy taki podział Ci odpowiada, czy wolisz dodać lub zmienić foldery?”*
 
 2. W tej samej wiadomości zadaj **BLOK 2 (Charakter i styl):**
@@ -51,7 +51,7 @@ Po odpowiedzi na Krok 2, zadaj **BLOK 3**:
 Gdy użytkownik odpowie na pytania z Kroku 3, natychmiast wykonaj operacje na plikach:
 
 1. **Zbuduj foldery w `sejf/`:**
-   Utwórz zaakceptowane foldery (np. `sejf/Praca/`, `sejf/Studia/`, `sejf/Projekty/` itp.) oraz zachowaj `sejf/Daily Notes/` i `sejf/Zadania/`.
+   Utwórz zaakceptowane foldery (np. `sejf/Praca/`, `sejf/Studia/`, `sejf/Projekty/`, `sejf/Spotkania/` itp.) oraz zachowaj `sejf/Daily Notes/`, `sejf/Zadania/`, `sejf/Baza Wiedzy/Szablony/` i `sejf/_zasoby/`.
 
 2. **Przebuduj `sejf/Pulpit.md`:**
    Nadpisz ten plik nowym, czystym dashboardem łączącym się z głównymi hubami kategorii (zgodnie z regułą higieny grafu: Pulpit linkuje do hubów, notatki nie linkują wstecz do Pulpitu).
@@ -61,7 +61,7 @@ Gdy użytkownik odpowie na pytania z Kroku 3, natychmiast wykonaj operacje na pl
    * Tożsamość i Archetyp
    * Ton głosu i Styl komunikacji (w tym reguła braku znaków m-dash i en-dash)
    * Relacja z użytkownikiem
-   * Zasady behawioralne i granice (domyślny zapis w sejfie, zakaz zmyślania faktów)
+   * Zasady behawioralne i granice (domyślny zapis w sejfie, zakaz zmyślania faktów, granularna struktura folderów)
 
 4. **Zaktualizuj `.agents/MEMORY.md`:**
    Uzupełnij profil użytkownika, aktywne obszary, narzędzia, preferencje oraz dodaj wpis startowy w sekcji *Historia Zmian Pamięci*.
@@ -69,5 +69,5 @@ Gdy użytkownik odpowie na pytania z Kroku 3, natychmiast wykonaj operacje na pl
 5. **Wyczyść pliki demonstracyjne:**
    Jeśli w katalogu głównym istnieje folder `assets/`, usuń go (zawierał wyłącznie grafiki demonstracyjne do podglądu repozytorium na GitHubie, zbędne w prywatnym sejfie).
 
-6. **Potwierdzenie dla użytkownika:**
-   Przywitaj użytkownika w nowej roli i potwierdź, że sejf jest w 100% gotowy do codziennej pracy!
+6. **Weryfikacja i potwierdzenie dla użytkownika:**
+   Uruchom `python .agents/scripts/vault_lint.py` (jeśli Python jest dostępny), przywitaj użytkownika w nowej roli i potwierdź, że sejf jest w 100% gotowy do codziennej pracy!

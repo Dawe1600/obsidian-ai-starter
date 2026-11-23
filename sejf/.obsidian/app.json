@@ -1,0 +1,8 @@
+{
+  "userIgnoreFilters": [
+    ".agents/"
+  ],
+  "alwaysUpdateLinks": true,
+  "readableLineLength": false,
+  "attachmentFolderPath": "_zasoby"
+}

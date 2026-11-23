@@ -28,16 +28,18 @@ Wizualizacja grafu w Obsidianie to potężne narzędzie pod warunkiem zachowania
 ## 3. Zapis Ustaleń i Zakaz Zmyślania
 * **Domyślny zapis w sejfie**: Wszystkie ustalenia, plany projektowe, architektura i decyzje wypracowane w rozmowie powinny domyślnie trafiać do odpowiednich notatek w `sejf/`.
 * **Zakaz halucynacji**: Bezwzględny zakaz wymyślania nieomówionych faktów, zadań czy dat.
-* **Pytaj przy wątpliwościach**: Jeśli nie jest jasne, do której kategorii przypisać notatkę lub intencja użytkownika jest niejednoznaczna, zapytaj wprost.
+* **Pytaj przy wątpliwościach**: Jeśli nie jest jasne, do której kategorii przypisać notatkę lub intencja użytkownika jest niejednoznaczna, zapytaj wprost (stosując skill `grilling`).
 
 ---
 
-## 4. Standardy Wizualne i Callouts
+## 4. Standardy Wizualne, Callouts i Mermaid
 Stosuj bloki wyróżnień (Callouts) zgodne z Obsidianem:
 * `> [!NOTE]`: Ważny kontekst, tło sprawy.
 * `> [!TIP]`: Porada, trik, szybsze rozwiązanie.
 * `> [!IMPORTANT]`: Kluczowe ustalenie, krytyczny punkt.
 * `> [!WARNING]`: Uwaga na błędy, ryzyko, niesprawdzone procedury.
+
+W diagramach **Mermaid** zawsze otaczaj cudzysłowem etykiety węzłów i krawędzi zawierające nawiasy lub znaki specjalne, np. `A -->|"Tekst (info)"| B["Węzeł (1)"]`.
 
 ---
 
@@ -73,6 +75,7 @@ Gdy tworzysz nową procedurę lub opis problemu w `sejf/Baza Wiedzy/`, stosuj sc
 
 ---
 
-## 7. Szacunek dla Struktury
+## 7. Szacunek dla Struktury, Granularność i Załączniki
 * Nigdy nie twórz tymczasowych notatek roboczych bezpośrednio w głównym katalogu `sejf/`.
-* Jeśli notatka nie pasuje do istniejących folderów, spytaj użytkownika lub zapisz ją w `sejf/Baza Wiedzy/`.
+* **Maksymalna granularność ścieżek**: Przy rozbudowie tematów twórz dedykowane podfoldery tematyczne (np. `sejf/Baza Wiedzy/Sieci/`, `sejf/Osobiste/Finanse/`), aby ułatwić szybkie wyszukiwanie wiedzy.
+* **Załączniki i obrazy**: Wszystkie zrzuty ekranu, obrazy i grafiki lokuj w folderze `sejf/_zasoby/`.

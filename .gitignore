@@ -1,19 +1,91 @@
-# Obsidian
+# ==========================================
+# Obsidian + AI Agent Starter: Bezpieczny .gitignore
+# ==========================================
+
+# --- Sekrety, Hasła i Tokeny ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+*.p12
+credentials.json
+token.json
+id_rsa*
+*.secret
+
+# --- Nagrania Audio i Ciężkie Media (ochrona przed bloatem Git) ---
+_audio/
+_nagrania/
+_recordings/
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.flac
+*.aac
+
+# --- Ciężkie Archiwa, Wideo i Dokumenty Binarne ---
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+*.iso
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.pdf
+*.xlsx
+
+# --- Obsidian: Pamięć Podręczna i Pliki Sesji ---
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache/
+.obsidian/indexeddb/
+.obsidian/plugins/*/data.json.bak
 sejf/.obsidian/workspace.json
 sejf/.obsidian/workspace-mobile.json
 sejf/.obsidian/cache/
+sejf/.obsidian/indexeddb/
 sejf/.obsidian/plugins/*/data.json.bak
+.trash/
+sejf/.trash/
+.playwright-mcp/
 
-# Python
+# --- Narzędzia Agenta AI, Logi i Pliki Tymczasowe ---
+scratch/
+.system_generated/
+logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# --- Środowisko Python ---
 __pycache__/
 *.py[cod]
 *$py.class
 .venv/
 env/
+venv/
+ENV/
+*.egg-info/
+.pytest_cache/
 
-# System
+# --- System i Edytory (OS / IDE) ---
 .DS_Store
 Thumbs.db
 desktop.ini
-*.tmp
-*.log
+$RECYCLE.BIN/
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace

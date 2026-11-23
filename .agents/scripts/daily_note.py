@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-daily_note.py - Generator notatki dziennej z synchronizacją zadań.
+daily_note.py - Generator notatki dziennej.
+Tworzy czystą notatkę dzienną (Focus Dnia, Top 3 Priorytety, Szybki Zrzut Myśli z Telefonu,
+Co Zrobione, Nowe Ustalenia) bez duplikowania całej listy zadań z Zadania.md.
 Używa wyłącznie wbudowanej biblioteki standardowej Pythona 3 (zero zewnętrznych zależności).
 """
 
@@ -30,28 +32,25 @@ MIESIACE = [
 def znajdz_sciezki():
     """Wykrywa ścieżki do folderu sejfu względem położenia skryptu."""
     skrypt_dir = Path(__file__).resolve().parent
-    # Szukamy katalogu głównego (jeden poziom wyżej niż .agents)
     root_dir = skrypt_dir.parents[1]
     sejf_dir = root_dir / "sejf"
-    
+
     if not sejf_dir.exists():
-        # Fallback jeśli uruchomiono z innego miejsca
         sejf_dir = Path.cwd() / "sejf"
-        
+
     daily_dir = sejf_dir / "Daily Notes"
     zadania_file = sejf_dir / "Zadania" / "Zadania.md"
-    
+
     return sejf_dir, daily_dir, zadania_file
 
 def pobierz_aktywne_zadania(zadania_file: Path) -> list:
     """Odczytuje niezrobione zadania (- [ ]) z pliku Zadania.md."""
     if not zadania_file.exists():
         return []
-    
+
     aktywne = []
     tresc = zadania_file.read_text(encoding="utf-8")
     for linia in tresc.splitlines():
-        # Szukamy checkboxów niezrobionych
         if re.match(r"^\s*-\s*\[\s*\]\s+", linia):
             zadanie = linia.strip()
             aktywne.append(zadanie)
@@ -59,38 +58,46 @@ def pobierz_aktywne_zadania(zadania_file: Path) -> list:
 
 def generuj_notatke():
     sejf_dir, daily_dir, zadania_file = znajdz_sciezki()
-    
+
     if not daily_dir.exists():
         daily_dir.mkdir(parents=True, exist_ok=True)
-        
+
     teraz = datetime.now()
     data_iso = teraz.strftime("%Y-%m-%d")
     dzien_tygodnia = DNI_TYGODNIA[teraz.weekday()]
     ladna_data = f"{teraz.day} {MIESIACE[teraz.month - 1]} {teraz.year} ({dzien_tygodnia})"
-    
+
     docelowy_plik = daily_dir / f"{data_iso}.md"
-    
+
     if docelowy_plik.exists():
         print(f"ℹ️  Notatka dzienna na dzień {data_iso} już istnieje:")
         print(f"   -> {docelowy_plik}")
         return
-    
+
     zadania = pobierz_aktywne_zadania(zadania_file)
-    zadania_md = "\n".join(zadania) if zadania else "- [ ] Zdefiniuj pierwsze zadanie na dziś"
-    
+
     szablon = f"""# 📅 {ladna_data}
 
-> [!NOTE] Podsumowanie Dnia
-> Notatka dzienna wygenerowana automatycznie.
+> [!NOTE] Focus Dnia
+> 
 
 ---
 
-## 🎯 Aktywne Zadania (zsynchronizowane z [[Zadania/Zadania|Zadania]])
-{zadania_md}
+## 🎯 Priorytety na Dziś (Top 3)
+*Główne cele na dziś (pełna lista w [[Zadania/Zadania|Centralnej Liście Zadań]]):*
+- [ ] 
+- [ ] 
+- [ ] 
 
 ---
 
-## 📝 Notatki i Przebieg Dnia
+## 🎙️ Szybki Zrzut Myśli (Telefon & Inbox)
+*Miejsce na dyktowane z telefonu notatki głosowe i luźne myśli w biegu:*
+* 
+
+---
+
+## 📝 Co Zrobione & Przebieg Dnia
 * 
 
 ---
@@ -106,7 +113,7 @@ def generuj_notatke():
     print(f"✅ Sukces: Wygenerowano nową notatkę dzienną:")
     print(f"   Plik: {docelowy_plik.name}")
     print(f"   Ścieżka: {docelowy_plik}")
-    print(f"   Zsynchronizowano {len(zadania)} aktywnych zadań.")
+    print(f"   Aktywnych zadań na centralnej liście: {len(zadania)}.")
 
 if __name__ == "__main__":
     generuj_notatke()
