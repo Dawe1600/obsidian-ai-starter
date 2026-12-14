@@ -54,17 +54,17 @@ Gdy użytkownik odpowie na pytania z Kroku 3, natychmiast wykonaj operacje na pl
    Utwórz zaakceptowane foldery (np. `sejf/Praca/`, `sejf/Studia/`, `sejf/Projekty/`, `sejf/Spotkania/` itp.) oraz zachowaj `sejf/Daily Notes/`, `sejf/Zadania/`, `sejf/Baza Wiedzy/Szablony/` i `sejf/_zasoby/`.
 
 2. **Przebuduj `sejf/Pulpit.md`:**
-   Nadpisz ten plik nowym, czystym dashboardem łączącym się z głównymi hubami kategorii (zgodnie z regułą higieny grafu: Pulpit linkuje do hubów, notatki nie linkują wstecz do Pulpitu).
+   Nadpisz ten plik nowym, czystym dashboardem łączącym się z głównymi hubami kategorii (zgodnie z regułą Pulpitu z `.agents/AGENTS.md`, pkt 2).
 
 3. **Nadpisz `.agents/SOUL.md`:**
-   Usuń znacznik `[SZABLON DO SKONFIGUROWANIA]` i uzupełnij 4 filary:
+   Usuń znacznik `[SZABLON DO SKONFIGUROWANIA]` i uzupełnij 3 filary:
    * Tożsamość i Archetyp
-   * Ton głosu i Styl komunikacji (w tym reguła braku znaków m-dash i en-dash)
+   * Ton głosu i Styl komunikacji
    * Relacja z użytkownikiem
-   * Zasady behawioralne i granice (domyślny zapis w sejfie, zakaz zmyślania faktów, granularna struktura folderów)
+   Nie wpisuj tu reguł pracy: są wyłącznie w `.agents/AGENTS.md`.
 
 4. **Zaktualizuj `.agents/MEMORY.md`:**
-   Uzupełnij profil użytkownika, aktywne obszary, narzędzia, preferencje oraz dodaj wpis startowy w sekcji *Historia Zmian Pamięci*.
+   Uzupełnij profil użytkownika, aktywne obszary, narzędzia, preferencje oraz dodaj wpis startowy w sekcji *Historia Zmian Pamięci*. Zapisuj tylko fakty o użytkowniku, bez kopii reguł z `.agents/AGENTS.md`.
 
 5. **Wyczyść pliki demonstracyjne:**
    Jeśli w katalogu głównym istnieje folder `assets/`, usuń go (zawierał wyłącznie grafiki demonstracyjne do podglądu repozytorium na GitHubie, zbędne w prywatnym sejfie).
