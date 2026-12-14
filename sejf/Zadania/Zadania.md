@@ -1,7 +1,7 @@
 # 📝 Centralna Lista Zadań
 
 > [!NOTE] Synchronizacja z Agentem AI
-> Te zadania są automatycznie czytane przez skrypt `daily_note.py` oraz Twojego asystenta AI.
+> Te zadania są czytane przez Twojego asystenta AI (notatka dzienna tylko do nich linkuje).
 > Wystarczy, że powiesz asystentowi: *„Oznacz zadanie X jako wykonane”*, a on sam zaktualizuje ten plik.
 
 ---
