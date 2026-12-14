@@ -11,11 +11,15 @@ Ten skill definiuje deterministyczny, zoptymalizowany pod kątem szybkości i mi
 
 ## 🎯 Główne Założenia i Zasada "Zero Domysłów"
 
+Brak sztywnego protokołu prowadzi do marnotrawstwa tokenów i czasu (niepotrzebne instalacje pakietów, przeszukiwanie dysku, pętle analizy ciszy przy wyciszonym mikrofonie, wielokrotne dopytywanie o formaty).
+
 **Zasady kardynalne:**
-1. **Natywny odczyt multimodalny:** Jeśli model wspiera natywny odczyt plików audio (`.m4a`, `.mp3`, `.wav`) poprzez narzędzie odczytu plików (`read_file`), użyj go bezpośrednio bez instalowania zewnętrznych bibliotek. Dla bardzo długich nagrań (>60-90 min) możesz podzielić plik bezstratnie za pomocą `ffmpeg -i <plik> -c copy -f segment -segment_format mp4 -segment_time 2700 <wzorzec_%02d.m4a>`.
-2. **Ścisła zasada Fail-Fast:** Jeśli plik audio jest pusty, uszkodzony, wyciszony lub nie zawiera mowy: **natychmiast przerwij analizę tego pliku**, odnotuj problem i poinformuj użytkownika. Nie przeszukuj całego dysku w poszukiwaniu innych wersji pliku.
-3. **Autonomia nazewnictwa:** Samodzielnie ustal zwięzły temat spotkania `[Temat]` na podstawie kontekstu i nagrania (np. `Planowanie Architektury API` lub `Wykład Sieci Komputerowe`). Nie pytaj o nazwy, jeśli wynikają jednoznacznie z treści.
-4. **Czysta typografia:** Bezwzględny zakaz używania znaków pauzy oraz półpauzy (m-dash `—`, en-dash `–`). Stosuj wyłącznie standardowy łącznik `-` lub dwukropek `:`.
+1. **Natywny odczyt multimodalny i podział na segmenty:** Jeśli model wspiera natywny odczyt plików audio (`.m4a`, `.mp3`, `.wav`) narzędziem odczytu plików, użyj go bezpośrednio, bez instalowania zewnętrznych bibliotek. Dla długich nagrań (`> 20 min` lub `> 18 MB`) podziel plik bezstratnie: `ffmpeg -i <plik> -c copy -f segment -segment_format mp4 -reset_timestamps 1 -segment_time 1080 <wzorzec_%02d.m4a>` (flagi `-segment_format mp4 -reset_timestamps 1` są obowiązkowe przy strumieniach Opus w `.m4a`, aby każdy segment startował od `0.000`).
+2. **Oszczędność kontekstu (delegacja):** Jeśli nagranie ma `>= 2` segmenty lub spotkanie ma `>= 2` pliki audio, a narzędzie agencyjne obsługuje subagentów, główny agent nie czyta audio bezpośrednio: zleca transkrypcję segmentów równolegle subagentom i pracuje wyłącznie na zwróconym tekście.
+3. **Ścisła zasada Fail-Fast:** Jeśli plik audio jest pusty, uszkodzony, wyciszony lub nie zawiera mowy: **natychmiast przerwij analizę tego pliku**, odnotuj problem w metadanych notatki i poinformuj użytkownika. Nie przeszukuj dysku w poszukiwaniu innych wersji pliku i nie próbuj programowo podbijać głośności.
+4. **Autonomia nazewnictwa:** Samodzielnie ustal zwięzły temat spotkania `[Temat]` na podstawie kontekstu i nagrania (np. `Planowanie Architektury API` lub `Wykład Sieci Komputerowe`). Nie pytaj o nazwy, jeśli wynikają jednoznacznie z treści.
+5. **Czysta typografia:** Bezwzględny zakaz używania znaków pauzy oraz półpauzy (m-dash `—`, en-dash `–`). Stosuj wyłącznie standardowy łącznik `-` lub dwukropek `:`.
+6. **Opcjonalna ochrona prywatności:** Domyślnie używaj imion lub czytelnych ról uczestników (np. *Prowadzący*, *Klient*, *Zespół IT*). Przy wrażliwych spotkaniach zewnętrznych lub HR zastąp nazwiska rolami lub inicjałami.
 
 ---
 
@@ -46,9 +50,10 @@ Ponieważ data znajduje się w nazwie podfolderu (`YYYY-MM-DD/`), w nazwach plik
 ## ⚡ Procedura Wykonania Krok po Kroku (Pipeline End-to-End)
 
 ### Krok 1: Weryfikacja i Standaryzacja Pliku Audio
-1. Zlokalizuj plik audio wskazany przez użytkownika.
-2. Przenieś go do odpowiedniego podfolderu `audio/YYYY-MM-DD/` i nadaj czytelny tytuł `[Temat] - Audio.<ext>`.
-3. Odczytaj zawartość nagrania (lub przekazanych surowych notatek tekstowych ze spotkania).
+1. Zlokalizuj plik audio i sprawdź strukturę docelowego katalogu spotkań **jednym** poleceniem (np. jedno `ls`/`dir`), bez wielokrotnego przeglądania dysku.
+2. Jeśli plik leży w `sejf/_zasoby/`, poza folderem docelowym albo ma nazwę tymczasową (np. `Recording 20261026091532.m4a`): przenieś go do `audio/YYYY-MM-DD/` i nadaj czytelny tytuł `[Temat] - Audio.<ext>` (z zachowaniem oryginalnego rozszerzenia).
+3. Jeśli nagranie mieści się w 1 pliku `<= 20 min` i `<= 18 MB`, odczytaj je bezpośrednio. W przeciwnym razie podziel je przez `ffmpeg` (zasada 1) i zleć transkrypcję segmentów subagentom (zasada 2). Przy surowych notatkach tekstowych ze spotkania pracuj na nich wprost.
+   * *Uwaga Fail-Fast:* Jeśli plik nie zawiera mowy, odnotuj to w transkrypcji i podsumowaniu, opisz problem użytkownikowi i zakończ analizę tego pliku.
 
 ---
 
@@ -100,6 +105,14 @@ Wygeneruj plik `[Temat] - Podsumowanie.md` według wzorcowej struktury:
 
 Zaraz po zapisaniu plików spotkania:
 1. **Synchronizacja Zadań:** Wyodrębnij zadania przypisane do użytkownika z tabeli Action Items i dopisz je do `sejf/Zadania/Zadania.md` (z wikilinkiem do podsumowania spotkania).
-2. **Aktualizacja Daily Note:** W dzisiejszej notatce `sejf/Daily Notes/YYYY-MM-DD.md` (w sekcji `## 📝 Co Zrobione & Przebieg Dnia` lub `## 💡 Nowe Ustalenia & Pomysły`) dodaj punkt z wikilinkiem do utworzonego podsumowania oraz 1-2 zdaniowym streszczeniem.
-3. **Aktualizacja Projektów i Pamięci:** Jeśli spotkanie dotyczyło konkretnego projektu lub przyniosło nowe procedury do `sejf/Baza Wiedzy/`, zaktualizuj odpowiednie notatki oraz dopisz ważne ustalenia długoterminowe do `.agents/MEMORY.md`.
-4. **Weryfikacja Jakości (`vault_lint.py`):** Uruchom `python .agents/scripts/vault_lint.py`, aby potwierdzić poprawne wikilinki, obecność tagów, cytowanie nawiasów w etykietach Mermaid oraz brak znaków pauzy/półpauzy.
+2. **Aktualizacja Daily Note:** Otwórz notatkę dnia spotkania `sejf/Daily Notes/YYYY-MM-DD.md` (jeśli nie istnieje, utwórz ją z `sejf/Baza Wiedzy/Szablony/Szablon Notatki Dziennej.md` lub skryptem `daily_note.py`) i w sekcji `## 📝 Co Zrobione & Przebieg Dnia` lub `## 💡 Nowe Ustalenia & Pomysły`) dodaj punkt z wikilinkiem do utworzonego podsumowania oraz 1-2 zdaniowym streszczeniem.
+3. **Aktualizacja Projektów i Pamięci:** Jeśli spotkanie dotyczyło konkretnego projektu lub przyniosło nowe procedury do `sejf/Baza Wiedzy/`, zaktualizuj odpowiednie notatki oraz dopisz ważne ustalenia długoterminowe do `.agents/MEMORY.md` (z datą w sekcji *Historia Zmian Pamięci*).
+4. **Weryfikacja Jakości (`vault_lint.py`):** Uruchom `python .agents/scripts/vault_lint.py --changed` (lub `--files <utworzone_pliki>`), aby potwierdzić poprawne wikilinki, obecność tagów, cytowanie nawiasów w etykietach Mermaid oraz brak znaków pauzy/półpauzy, bez blokowania się na starszych uwagach w innych folderach.
+
+---
+
+## 🚫 Twarde Granice (Antywzorce)
+
+* ❌ **NIE przeszukuj dysku** w poszukiwaniu innych nagrań przy cichym lub pustym pliku i **NIE uruchamiaj** Whispera ani filtrów `ffmpeg` do analizy ciszy (`volumedetect`, `silencedetect`, `filter_complex`).
+* ❌ **NIE pytaj o oczywiste kroki** (standardowe podfoldery, format daty, nazwy wynikające z treści).
+* ❌ **NIE używaj znaków `—`/`–`** i nie wykonuj `git commit` / `git push`, jeśli sejf synchronizuje Obsidian Git (reguła 9 w `.agents/AGENTS.md`).

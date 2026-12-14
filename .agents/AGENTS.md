@@ -17,7 +17,7 @@
 ## 🧠 Pamięć Długoterminowa (`.agents/MEMORY.md` i `.agents/MEMORY_ARCHIVE.md`)
 * **Główne źródło kontekstu:** Zawsze na początku każdej sesji zapoznaj się z plikiem `.agents/MEMORY.md`.
 * **Ciągła aktualizacja pamięci:** Gdy użytkownik przekazuje nowe ustalenia, preferencje, zasady robocze lub podejmuje ważne decyzje, **automatycznie zaktualizuj plik `.agents/MEMORY.md`**, rejestrując datę w sekcji *Historia Zmian Pamięci*.
-* **Higiena okna kontekstowego (Archiwizacja):** Gdy sekcja *Historia Zmian Pamięci* w `MEMORY.md` mocno się rozrośnie (np. powyżej 30-40 wpisów), przenieś najstarsze wpisy historyczne do pliku `.agents/MEMORY_ARCHIVE.md`, pozostawiając w `MEMORY.md` aktualny stan i ostatnie zmiany.
+* **Higiena okna kontekstowego (Archiwizacja):** `MEMORY.md` musi mieścić się w **40 KB**, aby dało się go wczytać w całości jednym odczytem. Gdy plik przekroczy limit (wykrywa to `vault_lint.py`) lub sekcja *Historia Zmian Pamięci* mocno się rozrośnie, przenieś najstarsze wpisy historyczne do `.agents/MEMORY_ARCHIVE.md` (np. cały zamknięty miesiąc), pozostawiając w `MEMORY.md` aktualny stan, ostatnie zmiany i jednolinijkowy odnośnik do archiwum.
 
 ---
 
@@ -36,7 +36,8 @@
   * `MEMORY.md`: Twoja trwała pamięć.
   * `MEMORY_ARCHIVE.md`: Archiwum starszych wpisów z historii zmian pamięci.
   * `scripts/`: Skrypty pomocnicze (`daily_note.py`, `vault_lint.py`).
-  * `skills/`: Umiejętności agenta (`setup`, `obsidian-manager`, `grilling`, `vault-lint`, `meeting-processor`).
+  * `skills/`: Umiejętności agenta (`setup`, `obsidian-manager`, `grilling`, `vault-lint`, `meeting-processor`). **To jedyne źródło prawdy dla skilli.**
+* **`.claude/skills/`**: Lustrzana kopia `.agents/skills/` dla Claude Code (który wykrywa skille wyłącznie tam). Po dodaniu lub edycji skilla w `.agents/skills/` odśwież kopię: `python .agents/scripts/sync_skills.py`.
 
 ---
 
@@ -54,11 +55,8 @@
 * **Zakaz zmyślania:** Bezwzględny zakaz halucynowania nieomówionych faktów, zadań czy dat.
 * **Wątpliwości:** Jeśli pojawią się wątpliwości, do której notatki przypisać daną treść: zapytaj użytkownika wprost.
 
-### 4. 🎯 Obowiązkowy Standard Grillingu (Skill `grilling`)
-* **Uruchamiaj ZAWSZE, gdy brakuje informacji:** Zamiast zadawać chaotyczne, pojedyncze pytania lub zgadywać na ślepo, zawsze uruchamiaj procedurę wywiadu (`grilling`).
-* **Bramka decyzyjna:** Obowiązuje przy każdym nowym projekcie, procedurze bazy wiedzy, niejednoznacznym poleceniu lub dylemacie architektonicznym.
-* **Format:** Zadaj rundę 2-4 pytań z gotowymi rekomendacjami (`➡️ Rekomendacja`), sformułowanymi tak, by słowo "tak" zatwierdzało Twój wybór.
-* **Samodzielny audyt faktów:** Nie pytaj o nic, co możesz sprawdzić w plikach sejfu lub kodzie. Pytaj wyłącznie o decyzje, preferencje i brakujące wytyczne biznesowe.
+### 4. 🎯 Wywiad i Doprecyzowanie (Skill `grilling`)
+* Gdy brakuje danych, zadanie jest niejednoznaczne lub wymaga decyzji (nowy projekt, procedura, architektura): sprawdź najpierw fakty w sejfie, a potem uruchom `.agents/skills/grilling/SKILL.md`.
 
 ### 5. ✍️ Obsidian Callouts
 * Wyróżniaj kluczowe informacje za pomocą bloków callout:
@@ -74,11 +72,18 @@
 * Nie twórz przypadkowych plików w katalogu głównym sejfu. Nowe pliki zawsze lokuj we właściwych podfolderach, a załączniki graficzne w `sejf/_zasoby/`.
 * **Maksymalna granularność ścieżek:** Twórz jak najbardziej granularną strukturę folderów i podfolderów (np. `sejf/Osobiste/Finanse/Inwestowanie/` zamiast wrzucania pojedynczych plików luzem do folderu nadrzędnego), aby ułatwić szybkie namierzanie wyspecjalizowanej wiedzy i utrzymywać porządek przy rozbudowie tematów.
 
+### 8. 📚 Weryfikacja Dokumentacji Producenta (Zakaz Zgadywania GUI/CLI)
+* **Zero zgadywania z pamięci:** Gdy pomagasz w obsłudze sprzętu, serwerów lub oprogramowania (routery, NAS, hypervisory, systemy backupu, aplikacje SaaS), nigdy nie zgaduj nazw zakładek w GUI, ścieżek menu ani flag CLI z pamięci.
+* **Obowiązkowe źródło:** Najpierw sprawdź procedury zapisane w `sejf/Baza Wiedzy/` lub **oficjalną dokumentację producenta** (wyszukiwarka) dla konkretnego modelu i wersji, i dopiero na jej podstawie podawaj instrukcję krok po kroku. Sprawdzoną procedurę zapisz w `sejf/Baza Wiedzy/`.
+
+### 9. 🔒 Git i Synchronizacja
+* Jeśli sejf jest synchronizowany wtyczką **Obsidian Git** (patrz `sejf/Baza Wiedzy/Synchronizacja Sejfu (Git - PC i Telefon).md`), asystent nie wykonuje `git commit` ani `git push`: wtyczka robi to sama, a ręczne commity mieszają się z automatycznymi i powodują konflikty.
+
 ---
 
 ## 🐍 Obsługa Skryptów i Brak Pythona (Zasada Fallbacku)
 * **Natywna sprawczość:** Skrypty pomocnicze w `.agents/scripts/` (`daily_note.py`, `vault_lint.py`) to opcjonalne narzędzia przyspieszające pracę. Jeśli Python nie jest zainstalowany: **zawsze wykonaj operację bezpośrednio na plikach Markdown w `sejf/`** (ręczne odczytanie/zapisanie zadań lub ręczny audyt linków i struktury).
-* **Weryfikacja po większych zmianach:** Po utworzeniu lub większej edycji notatek (szczególnie z diagramami Mermaid lub dłuższymi opisami) uruchom `.agents/scripts/vault_lint.py`, aby wyłapać martwe wikilinki, brakujące tagi, niecytowane nawiasy w etykietach krawędzi Mermaid (`|"..."|`) oraz zakazane pauzy/półpauzy. Jeśli Python nie jest dostępny, sprawdź te elementy ręcznie przed oddaniem odpowiedzi.
+* **Weryfikacja po edycji notatek:** Po utworzeniu lub edycji notatek uruchom `python .agents/scripts/vault_lint.py --changed` (sprawdza tylko pliki zmienione wg `git status`; bez Gita użyj `--files <ścieżki>`), aby wyłapać martwe wikilinki, brakujące tagi, błędy Mermaid (`|"..."|`), zakazane pauzy/półpauzy oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 40 KB`). Pełny audyt całego sejfu (bez flag) uruchamiaj okresowo. Jeśli Python nie jest dostępny, sprawdź te elementy ręcznie przed oddaniem odpowiedzi.
 * **Brak Pythona nigdy nie blokuje pracy:** Zrealizuj zadanie bezpośrednio w sejfie.
 * **Pomoc w instalacji:** Jeśli użytkownik zapyta o instalację Pythona:
   * Windows (PowerShell): `winget install Python.Python.3.12`
