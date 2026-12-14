@@ -17,6 +17,11 @@
 ## 🧠 Pamięć Długoterminowa (`.agents/MEMORY.md` i `.agents/MEMORY_ARCHIVE.md`)
 * **Główne źródło kontekstu:** Zawsze na początku każdej sesji zapoznaj się z plikiem `.agents/MEMORY.md`.
 * **Ciągła aktualizacja pamięci:** Gdy użytkownik przekazuje nowe ustalenia, preferencje, zasady robocze lub podejmuje ważne decyzje, **automatycznie zaktualizuj plik `.agents/MEMORY.md`**, rejestrując datę w sekcji *Historia Zmian Pamięci*.
+* **Pamięć to indeks, nie dziennik:** Zapisuj tylko to, co zmienia Twoje zachowanie w kolejnych sesjach: decyzje, preferencje, zasady, kluczowe fakty i bieżący stan obszarów. Przebieg pracy (przetworzone spotkania, utworzone pliki, szczegóły techniczne, procedury) trafia do notatek w sejfie i do notatki dziennej, a nie do pamięci.
+* **Wpis w historii:** 1-2 zdania (do ~300 znaków): data, co ustalono lub zmieniono i wikilink do notatki ze szczegółami. Bez list plików, liczb i kroków, które już są w tej notatce.
+* **Stan obszaru (Profil, Aktywne Obszary):** Nadpisuj zamiast dopisywać, do ~500 znaków na obszar. Szczegóły zostaw w hubie i podlinkuj go.
+* **Test przed zapisem:** Jeśli informację da się odczytać z notatki, do której prowadzi link, nie powtarzaj jej w pamięci.
+* **Jedna pamięć:** `.agents/MEMORY.md` jest główną pamięcią asystenta. Jeśli narzędzie ma własną pamięć (np. auto-memory Claude Code w `~/.claude/`), zapisuj tam wyłącznie konfigurację samego narzędzia, a ustalenia dotyczące użytkownika i sejfu tylko w `.agents/MEMORY.md`, bo tylko ta pamięć jest w repozytorium i działa na każdym komputerze i w każdym narzędziu.
 * **Higiena okna kontekstowego (Archiwizacja):** `MEMORY.md` musi mieścić się w **40 KB**, aby dało się go wczytać w całości jednym odczytem. Gdy plik przekroczy limit (wykrywa to `vault_lint.py`) lub sekcja *Historia Zmian Pamięci* mocno się rozrośnie, przenieś najstarsze wpisy historyczne do `.agents/MEMORY_ARCHIVE.md` (np. cały zamknięty miesiąc), pozostawiając w `MEMORY.md` aktualny stan, ostatnie zmiany i jednolinijkowy odnośnik do archiwum.
 
 ---
