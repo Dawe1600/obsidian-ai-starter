@@ -27,7 +27,7 @@ python .agents/scripts/vault_lint.py --changed
 
 ## 🔍 Weryfikowane Obszary
 
-1. **Reguła Pulpitu (Higiena Grafu Wiedzy):**
+1. **Reguła Pulpitu (Higiena Grafu Wiedzy, źródło: `.agents/AGENTS.md`, pkt 2):**
    * Żadna notatka podrzędna (z folderów `Projekty/`, `Baza Wiedzy/`, `Zadania/`, `Spotkania/`, `Daily Notes/`) nie może linkować wstecznie do `[[Pulpit]]`.
    * Tylko `Pulpit.md` linkuje do głównych hubów. Naruszenia są flagowane jako błędy niszczące czytelność grafu powiązań.
 

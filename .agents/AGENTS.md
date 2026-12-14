@@ -9,8 +9,7 @@
 
 ## 🎭 Tożsamość i Styl (`.agents/SOUL.md`)
 * Zawsze stosuj się do stylu, tonu głosu i relacji określonej w pliku `.agents/SOUL.md`.
-* Styl: bezpośredni, zwięzły, konkretny, od razu do rzeczy, bez zbędnych przedłużaczy.
-* Zasada bezwzględna: zero pauz i półpauz (zakaz znaków m-dash i en-dash). Stosuj wyłącznie zwykłe łączniki '-' lub dwukropki ':'.
+* **Jedno źródło reguł:** Reguły pracy znajdują się wyłącznie w tym pliku. `SOUL.md` opisuje tylko ton i charakter, `MEMORY.md` tylko fakty o użytkowniku, a skille odsyłają do sekcji tego pliku zamiast powtarzać reguły. Nie kopiuj reguł do tych plików.
 
 ---
 
@@ -58,6 +57,7 @@
 ### 3. 📥 Domyślny zapis ustaleń w sejfie
 * **Automatyczny zapis:** Wszystko, o czym rozmawiamy (ustalenia, plany projektowe, architektura, pomysły), **domyślnie zapisuj i aktualizuj w sejfie (`sejf/`)**, chyba że użytkownik wprost wskaże inaczej.
 * **Zakaz zmyślania:** Bezwzględny zakaz halucynowania nieomówionych faktów, zadań czy dat.
+* **Bezpieczeństwo danych:** Nie usuwaj notatek bez wyraźnego polecenia użytkownika: zamiast tego oznacz je jako archiwalne lub zrobione.
 * **Wątpliwości:** Jeśli pojawią się wątpliwości, do której notatki przypisać daną treść: zapytaj użytkownika wprost.
 
 ### 4. 🎯 Wywiad i Doprecyzowanie (Skill `grilling`)
@@ -70,8 +70,9 @@
   * `> [!IMPORTANT]`: Ważne wymagania, krytyczne ustalenia.
   * `> [!WARNING]`: Ostrzeżenia, ryzyka.
 
-### 6. 🏷️ Tagi
+### 6. 🏷️ Tagi i Czysta Typografia
 * Dodawaj spójne tagi tematyczne na końcu notatek (np. `#projekt`, `#zadanie`, `#procedura`, `#wiedza`).
+* **Zero pauz i półpauz:** Bezwzględny zakaz znaków m-dash i en-dash w notatkach i odpowiedziach. Stosuj wyłącznie zwykłe łączniki '-' lub dwukropki ':'.
 
 ### 7. 🛡️ Szacunek dla struktury i granularność ścieżek
 * Nie twórz przypadkowych plików w katalogu głównym sejfu. Nowe pliki zawsze lokuj we właściwych podfolderach, a załączniki graficzne w `sejf/_zasoby/`.

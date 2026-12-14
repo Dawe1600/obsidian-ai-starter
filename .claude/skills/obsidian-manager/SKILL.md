@@ -7,6 +7,9 @@ description: Standardy tworzenia, linkowania i zarządzania notatkami w sejfie O
 
 Ta umiejętność definiuje standardy formatowania, strukturyzowania oraz linkowania wiedzy w sejfie Obsidian (`sejf/`).
 
+> [!IMPORTANT] Reguły pracy
+> Reguły ogólne są wyłącznie w `.agents/AGENTS.md` (sekcja *Zasady Tworzenia i Edycji Notatek*) i obowiązują przy każdej operacji: higiena grafu i reguła Pulpitu (pkt 2), zapis ustaleń (pkt 3), tagi i czysta typografia (pkt 6), struktura folderów i załączniki (pkt 7). Ten skill ich nie powtarza, tylko dodaje szczegóły techniczne.
+
 ---
 
 ## 1. Architektura Wikilinków (`[[...]]`)
@@ -17,18 +20,13 @@ Każda nowo tworzona notatka musi być powiązana z istniejącą siatką wiedzy:
 
 ---
 
-## 2. Higiena Grafu i Reguła Pulpitu
-Wizualizacja grafu w Obsidianie to potężne narzędzie pod warunkiem zachowania hierarchii:
-* **Pulpit jako jedyny punkt wejścia**: `[[Pulpit]]` linkuje wyłącznie do głównych hubów kategorii (przeglądów folderów).
-* **Zakaz linkowania z powrotem do Pulpitu**: Żadne notatki szczegółowe, projekty, procedury ani notatki dzienne (`Daily Notes`) nie mogą linkować do `[[Pulpit]]`. Pozwala to uniknąć efektu zaśmieconej gwiazdy w widoku grafu.
-* Notatki łączą się horyzontalnie między sobą (np. projekt łączy się z bazą wiedzy i zadaniem).
+## 2. Higiena Grafu
+Reguła Pulpitu: `.agents/AGENTS.md`, pkt 2. Poza nią notatki łączą się horyzontalnie między sobą (np. projekt łączy się z bazą wiedzy i zadaniem).
 
 ---
 
-## 3. Zapis Ustaleń i Zakaz Zmyślania
-* **Domyślny zapis w sejfie**: Wszystkie ustalenia, plany projektowe, architektura i decyzje wypracowane w rozmowie powinny domyślnie trafiać do odpowiednich notatek w `sejf/`.
-* **Zakaz halucynacji**: Bezwzględny zakaz wymyślania nieomówionych faktów, zadań czy dat.
-* **Pytaj przy wątpliwościach**: Jeśli nie jest jasne, do której kategorii przypisać notatkę lub intencja użytkownika jest niejednoznaczna, zapytaj wprost (stosując skill `grilling`).
+## 3. Zapis Ustaleń
+Zasady zapisu i postępowania przy wątpliwościach: `.agents/AGENTS.md`, pkt 3 i 4 (skill `grilling`).
 
 ---
 
@@ -43,9 +41,8 @@ W diagramach **Mermaid** zawsze otaczaj cudzysłowem etykiety węzłów i krawę
 
 ---
 
-## 5. Czysta Typografia
-* **Brak m-dashów**: Unikaj znaków pauzy ('—') oraz półpauzy ('–'). Stosuj wyłącznie standardowy łącznik '-' lub dwukropek ':'.
-* **Tagi**: Dodawaj spójne tagi na końcu notatek (np. `#projekt`, `#zadanie`, `#procedura`, `#wiedza`).
+## 5. Tagi i Typografia
+Zgodnie z `.agents/AGENTS.md`, pkt 6.
 
 ---
 
@@ -75,7 +72,5 @@ Gdy tworzysz nową procedurę lub opis problemu w `sejf/Baza Wiedzy/`, stosuj sc
 
 ---
 
-## 7. Szacunek dla Struktury, Granularność i Załączniki
-* Nigdy nie twórz tymczasowych notatek roboczych bezpośrednio w głównym katalogu `sejf/`.
-* **Maksymalna granularność ścieżek**: Przy rozbudowie tematów twórz dedykowane podfoldery tematyczne (np. `sejf/Baza Wiedzy/Sieci/`, `sejf/Osobiste/Finanse/`), aby ułatwić szybkie wyszukiwanie wiedzy.
-* **Załączniki i obrazy**: Wszystkie zrzuty ekranu, obrazy i grafiki lokuj w folderze `sejf/_zasoby/`.
+## 7. Struktura i Załączniki
+Zgodnie z `.agents/AGENTS.md`, pkt 7 (granularne podfoldery, załączniki w `sejf/_zasoby/`).
