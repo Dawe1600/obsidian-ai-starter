@@ -1,6 +1,6 @@
 ---
 name: vault-lint
-description: Audyt higieny sejfu Obsidian. Uruchamiaj na żądanie użytkownika, cyklicznie lub po większych edycjach notatek, aby wykryć naruszenia reguły Pulpitu, martwe wikilinki, osierocone notatki, brakujące tagi, błędy etykiet Mermaid oraz zakazane pauzy.
+description: Audyt higieny sejfu Obsidian. Uruchamiaj na żądanie użytkownika, cyklicznie lub po większych edycjach notatek, aby wykryć naruszenia reguły Pulpitu, martwe wikilinki, osierocone notatki, brakujące tagi, błędy etykiet Mermaid, zakazane pauzy oraz przekroczony limit rozmiaru `MEMORY.md`.
 ---
 
 # 🧹 Skill: Vault Lint (Audyt Higieny i Spójności Sejfu)
@@ -14,7 +14,11 @@ Ta umiejętność służy do weryfikacji zdrowia i czystości sejfu Obsidian (`s
 ### Krok 1: Wykonanie audytu
 Wykonaj skrypt w terminalu:
 ```bash
+# Pełny audyt całego sejfu (okresowo lub na żądanie)
 python .agents/scripts/vault_lint.py
+
+# Szybki audyt tylko świeżo edytowanych notatek (po każdej edycji)
+python .agents/scripts/vault_lint.py --changed
 ```
 
 *Zasada fallbacku:* Jeśli Python nie jest zainstalowany w systemie, przeprowadź audyt ręcznie na plikach Markdown w katalogu `sejf/`, sprawdzając poniższe reguły.
@@ -55,4 +59,5 @@ python .agents/scripts/vault_lint.py
    * Dla martwych wikilinków: zapytaj czy utworzyć brakującą notatkę ze szablonu, czy poprawić literówkę w nazwie.
    * Dla osieroconych notatek: zaproponuj powiązanie ich z odpowiednim projektem lub bazą wiedzy.
    * Dla błędów Mermaid i pauz: popraw je automatycznie w plikach.
+   * Dla przekroczonego limitu `MEMORY.md` (`> 40 KB`): przenieś najstarsze wpisy *Historii Zmian Pamięci* do `.agents/MEMORY_ARCHIVE.md` (np. cały zamknięty miesiąc).
 3. **Akceptacja i wdrożenie:** Po potwierdzeniu przez użytkownika wprowadź poprawki bezpośrednio w plikach sejfu.
