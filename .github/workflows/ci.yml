@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Testy unittest
+        run: python -m unittest discover -s tests -v
+      - name: Lint sejfu
+        run: python .agents/scripts/vault_lint.py --path sejf
+      - name: Zgodność lustra skilli
+        run: python .agents/scripts/sync_skills.py --check
