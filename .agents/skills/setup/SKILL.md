@@ -70,4 +70,4 @@ Gdy użytkownik odpowie na pytania z Kroku 3, natychmiast wykonaj operacje na pl
    Jeśli w katalogu głównym istnieje folder `assets/`, usuń go (zawierał wyłącznie grafiki demonstracyjne do podglądu repozytorium na GitHubie, zbędne w prywatnym sejfie).
 
 6. **Weryfikacja i potwierdzenie dla użytkownika:**
-   Uruchom `python .agents/scripts/vault_lint.py` (jeśli Python jest dostępny), przywitaj użytkownika w nowej roli i potwierdź, że sejf jest w 100% gotowy do codziennej pracy!
+   Jeśli Python jest dostępny, uruchom `python .agents/scripts/vault_lint.py` oraz `python .agents/scripts/sync_skills.py` (odświeża kopię skilli dla Claude Code w `.claude/skills/`). Następnie przywitaj użytkownika w nowej roli i potwierdź, że sejf jest w 100% gotowy do codziennej pracy!

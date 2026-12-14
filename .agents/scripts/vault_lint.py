@@ -14,6 +14,7 @@ import fnmatch
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 # Zapewnienie poprawnego kodowania UTF-8 na konsoli Windows
@@ -25,6 +26,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 WYKLUCZONE_KATALOGI_SYSTEMOWE = {".obsidian", ".trash", ".git"}
 REGULA_TAGOW_FOLDERY = {"projekty", "baza wiedzy"}
+MEMORY_MAX_BYTES = 40960  # 40 KB: agent musi wczytać pamięć w całości jednym odczytem
 
 
 @dataclass(frozen=True)
@@ -202,7 +204,61 @@ def sprawdz_mermaid_i_pauzy(tresc: str) -> tuple[list[tuple[int, str]], list[int
     return bledy_mermaid, bledy_pauz
 
 
-def audytuj_sejf(sejf_dir: Path, ignore_patterns: list[str] | None = None) -> tuple[VaultIndex, list[LintIssue]]:
+def wykryj_zmienione_pliki(sejf_dir: Path) -> set[Path]:
+    """Zwraca zbiór zmienionych lub nowych plików .md w sejfie na podstawie git status."""
+    try:
+        wynik = subprocess.run(
+            ["git", "status", "--porcelain", "-uall", "--", str(sejf_dir)],
+            cwd=sejf_dir.parent,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+    except Exception:
+        return set()
+
+    if wynik.returncode != 0:
+        return set()
+
+    zmienione: set[Path] = set()
+    for linia in wynik.stdout.splitlines():
+        if len(linia) < 4:
+            continue
+        status = linia[:2]
+        if "D" in status:
+            continue
+        sciezka_str = linia[3:].strip().strip('"')
+        if " -> " in sciezka_str:
+            sciezka_str = sciezka_str.split(" -> ", 1)[1].strip().strip('"')
+        kandydat = (sejf_dir.parent / sciezka_str).resolve()
+        if kandydat.suffix.lower() == ".md" and kandydat.is_file():
+            zmienione.add(kandydat)
+    return zmienione
+
+
+def normalizuj_celowe_pliki(sejf_dir: Path, raw_paths: list[str]) -> set[Path]:
+    """Rozwiązuje ścieżki z --files względem CWD lub katalogu sejfu."""
+    sejf_res = sejf_dir.resolve()
+    wynik: set[Path] = set()
+    for raw in raw_paths:
+        p = Path(raw)
+        if not p.is_absolute():
+            if (Path.cwd() / p).exists():
+                p = Path.cwd() / p
+            else:
+                p = sejf_res / p
+        p_res = p.resolve()
+        if p_res.is_file() and p_res.suffix.lower() == ".md":
+            wynik.add(p_res)
+    return wynik
+
+
+def audytuj_sejf(
+    sejf_dir: Path,
+    ignore_patterns: list[str] | None = None,
+    target_files: set[Path] | None = None,
+) -> tuple[VaultIndex, list[LintIssue]]:
     """Przeprowadza pełny audyt sejfu i zwraca indeks oraz listę wykrytych uwag."""
     wzorce = ignore_patterns or []
     index = zbuduj_indeks(sejf_dir, wzorce)
@@ -269,6 +325,31 @@ def audytuj_sejf(sejf_dir: Path, ignore_patterns: list[str] | None = None) -> tu
         if not linki_przychodzace[plik] and not linki_wychodzace[plik]:
             issues.append(LintIssue("orphan_note", plik.relative_to(sejf_dir).as_posix(), "Brak powiązań"))
 
+    if target_files is not None:
+        sejf_res = sejf_dir.resolve()
+        target_rel: set[str] = set()
+        for p in target_files:
+            try:
+                target_rel.add(p.resolve().relative_to(sejf_res).as_posix().lower())
+            except ValueError:
+                continue
+        issues = [i for i in issues if i.file.lower() in target_rel]
+
+    # 6. Limit rozmiaru .agents/MEMORY.md (zawsze sprawdzany, koszt ~0.1 ms)
+    memory_file = sejf_dir.parent / ".agents" / "MEMORY.md"
+    if memory_file.is_file():
+        size = memory_file.stat().st_size
+        if size > MEMORY_MAX_BYTES:
+            kb = size / 1024
+            limit_kb = MEMORY_MAX_BYTES / 1024
+            issues.append(
+                LintIssue(
+                    "memory_too_large",
+                    ".agents/MEMORY.md",
+                    f"{kb:.1f} KB > limit {limit_kb:.0f} KB (zarchiwizuj starsze wpisy do .agents/MEMORY_ARCHIVE.md)",
+                )
+            )
+
     return index, issues
 
 
@@ -299,6 +380,7 @@ def drukuj_raport(index: VaultIndex, issues: list[LintIssue]) -> None:
         ("empty_file", "📄 Puste notatki"),
         ("mermaid_label", "📊 Błędy składni Mermaid - niecytowane nawiasy w etykietach |...|"),
         ("forbidden_dash", "✏️  Zakazane znaki pauzy/półpauzy (m-dash / en-dash)"),
+        ("memory_too_large", "🧠 Przekroczony limit rozmiaru pamięci (.agents/MEMORY.md > 40 KB)"),
         ("read_error", "❌ Błędy odczytu plików"),
     ]
 
@@ -323,6 +405,8 @@ def parsuj_argumenty(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Linter higieny i spójności sejfu Obsidian.")
     parser.add_argument("--path", type=Path, default=None, help="Ścieżka do katalogu sejfu (domyślnie wykrywana automatycznie).")
     parser.add_argument("--ignore", action="append", default=[], help="Wzorzec ścieżki względnej do pominięcia (można podać wielokrotnie).")
+    parser.add_argument("--files", nargs="+", default=[], help="Sprawdź wyłącznie wskazane pliki .md.")
+    parser.add_argument("--changed", action="store_true", help="Sprawdź wyłącznie zmienione lub nowe pliki .md wg git status.")
     parser.add_argument("--json", action="store_true", help="Zwróć wynik audytu w formacie JSON.")
     return parser.parse_args(argv)
 
@@ -335,7 +419,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"❌ Błąd: Katalog sejfu nie istnieje: {sejf_dir}")
         return 1
 
-    index, issues = audytuj_sejf(sejf_dir, ignore_patterns=args.ignore)
+    target_files: set[Path] | None = None
+    if args.files or args.changed:
+        target_files = set()
+        if args.files:
+            target_files |= normalizuj_celowe_pliki(sejf_dir, args.files)
+        if args.changed:
+            target_files |= wykryj_zmienione_pliki(sejf_dir)
+        if not target_files:
+            if args.json:
+                print(json.dumps({"vault": str(sejf_dir), "scanned_notes": 0, "issue_count": 0, "issues": []}, ensure_ascii=False, indent=2))
+            else:
+                print("✨ Brak zmienionych lub wskazanych plików .md do sprawdzenia.")
+            return 0
+
+    index, issues = audytuj_sejf(sejf_dir, ignore_patterns=args.ignore, target_files=target_files)
 
     if args.json:
         payload = {

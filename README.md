@@ -40,13 +40,16 @@ WORKSPACE/
 │   ├── MEMORY_ARCHIVE.md         # Archiwum historycznych zmian pamięci (higiena kontekstu)
 │   ├── scripts/                  # Automatyzacje i skrypty w Pythonie (zero zewnętrznych zależności)
 │   │   ├── daily_note.py         # Generator notatki dziennej (Top 3 + Inbox mobilny)
-│   │   └── vault_lint.py         # Linter higieny grafu, wikilinków, Mermaid i typografii
+│   │   ├── vault_lint.py         # Linter higieny grafu, wikilinków, Mermaid, typografii i rozmiaru pamięci
+│   │   └── sync_skills.py        # Kopia skilli do .claude/skills/ (Claude Code)
 │   └── skills/                   # Specjalistyczne umiejętności agenta
 │       ├── setup/                # Kreator pierwszego uruchomienia i rekonfiguracji
 │       ├── obsidian-manager/     # Standardy formatowania, higiena grafu i wikilinki
 │       ├── grilling/             # Uniwersalny wywiad decyzyjny z rekomendacjami
 │       ├── meeting-processor/    # Transkrypcje i podsumowania nagrań ze spotkań/wykładów
 │       └── vault-lint/           # Narzędzie audytu i naprawy spójności sejfu
+│
+├── .claude/skills/               <-- 🪞 Lustrzana kopia .agents/skills/ dla Claude Code
 │
 ├── sejf/                         <-- 📓 Czysty Sejf Obsidian (Twoje Dane)
 │   ├── .obsidian/                # Prekonfigurowane ustawienia (załączniki, Daily Notes)
@@ -102,7 +105,7 @@ flowchart TD
 1. **Czystość w Obsidianie:** W aplikacji Obsidian otwierasz podfolder `sejf/`. Twój graf powiązań i drzewo plików są wolne od technicznych skryptów, logów i reguł, a wszystkie grafiki i zrzuty ekranu lądują automatycznie w `sejf/_zasoby/`.
 2. **Higiena grafu wiedzy i walidacja Mermaid:** Zastosowano regułę czystego grafu (`Pulpit` łączy się wyłącznie z hubami kategorii), a wbudowany linter `vault_lint.py` pilnuje poprawnych wikilinków, tagów, cytowania nawiasów w diagramach Mermaid (`|"..."|`) oraz czystej typografii (brak pauz `—`/`–`).
 3. **Przetwarzanie nagrań audio (`meeting-processor`):** Wrzuć nagranie ze spotkania, szkolenia lub wykładu (`.m4a`, `.mp3`, `.wav`), a agent wygeneruje ustrukturyzowaną transkrypcję, podsumowanie z diagramem Mermaid i tabelą zadań (Action Items) oraz automatycznie dopisze zadania do Twojej listy.
-4. **Higiena okna kontekstowego (`MEMORY_ARCHIVE.md`):** Twoja pamięć AI żyje w pliku `MEMORY.md`, a starsze wpisy historyczne są rotowane do `MEMORY_ARCHIVE.md`, dzięki czemu agent zachowuje pełną pamięć bez zapychania kontekstu.
+4. **Higiena okna kontekstowego (`MEMORY_ARCHIVE.md`):** Twoja pamięć AI żyje w pliku `MEMORY.md`, a starsze wpisy historyczne są rotowane do `MEMORY_ARCHIVE.md`, dzięki czemu agent zachowuje pełną pamięć bez zapychania kontekstu. Linter pilnuje twardego limitu `40 KB`, aby pamięć zawsze dała się wczytać w całości.
 5. **Gotowa synchronizacja PC + Telefon (Zero Lock-in):** W `sejf/Baza Wiedzy/` znajdziesz gotową instrukcję bezpłatnej synchronizacji sejfu między wieloma komputerami i telefonem (iOS / Android) przez prywatne repozytorium GitHub i wtyczkę Obsidian Git, wraz z pancernym `.gitignore` chroniącym przed wrzuceniem kluczy czy ciężkich plików audio.
 
 ---
@@ -137,15 +140,22 @@ flowchart TD
 
 W folderze `.agents/scripts/` znajdują się gotowe narzędzia w standardowym Pythonie 3 (zero zewnętrznych instalacji `pip`):
 * `daily_note.py`: tworzy czystą notatkę dzienną w `sejf/Daily Notes/YYYY-MM-DD.md` z sekcją *Focus Dnia*, *Priorytety Top 3* (bez duplikowania całej listy zadań) oraz *Szybki Zrzut Myśli (Telefon & Inbox)*.
-* `vault_lint.py`: błyskawiczny linter spójności sejfu. Sprawdza higienę grafu (brak linków zwrotnych do Pulpitu), wykrywa martwe wikilinki, osierocone notatki, brakujące tagi, niecytowane nawiasy w etykietach Mermaid oraz zakazane pauzy.
+* `vault_lint.py`: błyskawiczny linter spójności sejfu. Sprawdza higienę grafu (brak linków zwrotnych do Pulpitu), wykrywa martwe wikilinki, osierocone notatki, brakujące tagi, niecytowane nawiasy w etykietach Mermaid, zakazane pauzy oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 40 KB`). Flagi `--changed` (tylko pliki zmienione wg `git status`) i `--files` (wskazane pliki) pozwalają sprawdzić wyłącznie świeżo edytowane notatki.
+* `sync_skills.py`: kopiuje skille z `.agents/skills/` (źródło prawdy) do `.claude/skills/`, gdzie szuka ich Claude Code. Uruchom po dodaniu lub edycji skilla.
 
 Uruchomienie w terminalu:
 ```bash
 # Generator notatki dziennej
 python .agents/scripts/daily_note.py
 
-# Audyt higieny sejfu
+# Audyt higieny całego sejfu
 python .agents/scripts/vault_lint.py
+
+# Audyt tylko zmienionych notatek (szybki check po edycji)
+python .agents/scripts/vault_lint.py --changed
+
+# Odświeżenie kopii skilli dla Claude Code
+python .agents/scripts/sync_skills.py
 ```
 
 > [!TIP] Brak Pythona na komputerze? Żaden problem!
