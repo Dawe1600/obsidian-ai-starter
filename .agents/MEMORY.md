@@ -11,13 +11,11 @@
 
 ---
 
-## ⚙️ Preferencje i Zasady Robocze
+## ⚙️ Preferencje Użytkownika
+> Tylko fakty i preferencje tego użytkownika. Ogólne reguły pracy są w `.agents/AGENTS.md`: nie kopiuj ich tutaj.
+
 * **Język:** Notatki i komunikacja w języku polskim.
-* **Domyślny zapis w sejfie:** Ustalenia, plany i pomysły domyślnie zapisywane w odpowiednich notatkach w `sejf/`.
-* **Zakaz zmyślania:** Bezwzględny zakaz halucynowania nieomówionych faktów. W razie wątpliwości: asystent pyta wprost.
-* **Higiena grafu i Pulpit:** [[Pulpit]] łączy się wyłącznie z głównymi hubami kategorii (podfolderami). Żadne notatki szczegółowe ani podrzędne nie linkują bezpośrednio do Pulpitu, aby zachować przejrzysty widok grafu.
 * **Priorytety zadań:** Zadania mają przejrzyste statusy (🔴 Pilne, 🟡 W trakcie, 🟢 Do zrobienia).
-* **Bezpieczeństwo danych:** Agent nie usuwa notatek bez wyraźnego polecenia użytkownika (zamiast tego oznacza je jako archiwalne lub zrobione).
 
 ---
 

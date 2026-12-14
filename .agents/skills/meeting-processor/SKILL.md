@@ -18,7 +18,7 @@ Brak sztywnego protokołu prowadzi do marnotrawstwa tokenów i czasu (niepotrzeb
 2. **Oszczędność kontekstu (delegacja):** Jeśli nagranie ma `>= 2` segmenty lub spotkanie ma `>= 2` pliki audio, a narzędzie agencyjne obsługuje subagentów, główny agent nie czyta audio bezpośrednio: zleca transkrypcję segmentów równolegle subagentom i pracuje wyłącznie na zwróconym tekście.
 3. **Ścisła zasada Fail-Fast:** Jeśli plik audio jest pusty, uszkodzony, wyciszony lub nie zawiera mowy: **natychmiast przerwij analizę tego pliku**, odnotuj problem w metadanych notatki i poinformuj użytkownika. Nie przeszukuj dysku w poszukiwaniu innych wersji pliku i nie próbuj programowo podbijać głośności.
 4. **Autonomia nazewnictwa:** Samodzielnie ustal zwięzły temat spotkania `[Temat]` na podstawie kontekstu i nagrania (np. `Planowanie Architektury API` lub `Wykład Sieci Komputerowe`). Nie pytaj o nazwy, jeśli wynikają jednoznacznie z treści.
-5. **Czysta typografia:** Bezwzględny zakaz używania znaków pauzy oraz półpauzy (m-dash `—`, en-dash `–`). Stosuj wyłącznie standardowy łącznik `-` lub dwukropek `:`.
+5. **Czysta typografia:** Zgodnie z `.agents/AGENTS.md`, pkt 6.
 6. **Opcjonalna ochrona prywatności:** Domyślnie używaj imion lub czytelnych ról uczestników (np. *Prowadzący*, *Klient*, *Zespół IT*). Przy wrażliwych spotkaniach zewnętrznych lub HR zastąp nazwiska rolami lub inicjałami.
 
 ---
@@ -96,7 +96,7 @@ Wygeneruj plik `[Temat] - Podsumowanie.md` według wzorcowej struktury:
 5. **Szczegółowe Ustalenia i Obszary Tematyczne (H3):** Rozbicie merytoryczne z podpunktami, analizą opcji i podjętymi decyzjami.
 6. **Rejestr Zadań i Odpowiedzialności (Action Items):** Tabela Markdown z kolumnami:
    `| Lp. | Zadanie | Osoba Odpowiedzialna | Obszar / Kontekst | Termin / Status |`
-7. **Powiązane Notatki i Pliki:** Wikilinki do projektów, bazy wiedzy i listy zadań (z zachowaniem czystości grafu: notatki szczegółowe nie linkują bezpośrednio do `[[Pulpit]]`).
+7. **Powiązane Notatki i Pliki:** Wikilinki do projektów, bazy wiedzy i listy zadań (z zachowaniem reguły Pulpitu z `.agents/AGENTS.md`, pkt 2).
 8. **Tagi:** Na samym końcu (np. `#spotkanie #projekt #ustalenia`).
 
 ---
