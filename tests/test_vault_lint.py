@@ -101,7 +101,7 @@ class TestFlagiCli(MiniSejf):
         kod, _ = self.uruchom_main()
         self.assertEqual(kod, 1)
 
-    def test_files_zawęża_do_wskazanego_pliku(self) -> None:
+    def test_files_zaweza_do_wskazanego_pliku(self) -> None:
         kod, wyjscie = self.uruchom_main("--json", "--files", "Baza Wiedzy/Instrukcja.md")
         self.assertEqual(kod, 1)
         self.assertIn('"missing_tag"', wyjscie)
@@ -119,11 +119,11 @@ class TestFlagiCli(MiniSejf):
     @unittest.skipUnless(shutil.which("git"), "brak gita")
     def test_changed_sprawdza_tylko_zmienione(self) -> None:
         def git(*args: str) -> None:
-            subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
+            subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root, check=True, capture_output=True)
 
         git("init", "-q")
-        git("-c", "user.name=t", "-c", "user.email=t@t", "add", ".")
-        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "start")
+        git("add", ".")
+        git("commit", "-qm", "start")
 
         kod, wyjscie = self.uruchom_main("--changed")
         self.assertEqual(kod, 0)

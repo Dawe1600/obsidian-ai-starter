@@ -42,7 +42,7 @@
   * `MEMORY_ARCHIVE.md`: Archiwum starszych wpisów z historii zmian pamięci.
   * `scripts/`: Skrypty pomocnicze (`daily_note.py`, `vault_lint.py`).
   * `skills/`: Umiejętności agenta (`setup`, `obsidian-manager`, `grilling`, `vault-lint`, `meeting-processor`). **To jedyne źródło prawdy dla skilli.**
-* **`.claude/skills/`**: Lustrzana kopia `.agents/skills/` dla Claude Code (który wykrywa skille wyłącznie tam). Po dodaniu lub edycji skilla w `.agents/skills/` odśwież kopię: `python .agents/scripts/sync_skills.py`.
+* **`.claude/skills/`**: Lustrzana kopia `.agents/skills/` dla Claude Code (który wykrywa skille wyłącznie tam). Po dodaniu lub edycji skilla w `.agents/skills/` odśwież kopię: `python .agents/scripts/sync_skills.py` (zgodność sprawdza `--check`, uruchamiane w CI).
 
 ---
 

@@ -59,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         for rel in rozbieznosci:
             print(f"  ❌ .claude/skills/{rel}")
         if rozbieznosci:
-            print(f"❌ .claude/skills/ różni się od .agents/skills/ ({len(rozbieznosci)} plików): uruchom sync_skills.py --prune.")
+            print(f"❌ .claude/skills/ różni się od .agents/skills/ ({len(rozbieznosci)} plików): uruchom sync_skills.py (nadmiarowe skille usuwa --prune).")
             return 1
         print("✨ .claude/skills/ jest zgodne z .agents/skills/.")
         return 0
