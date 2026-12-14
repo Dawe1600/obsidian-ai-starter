@@ -9,7 +9,7 @@
 
 > Gotowy, modularny szablon łączący Twój lokalny sejf notatek **Obsidian** z autonomicznym **Agentem AI** (np. Antigravity, Claude Code, Cursor, Windsurf) i dowolnym wybranym modelem.
 >
-> ✅ Przetestowane w **Antigravity** na modelu **Gemini Flash 3.8** oraz w **OpenCode** na modelu **MiMo-V2.6-Flash Free**.
+> ✅ Przetestowane w **Antigravity** (Gemini Flash 3.8) i **OpenCode** (MiMo-V2.6-Flash Free). Szczegóły: [Przetestowane ścieżki](#-przetestowane-ścieżki).
 
 ---
 
@@ -50,6 +50,8 @@ WORKSPACE/
 │       └── vault-lint/           # Narzędzie audytu i naprawy spójności sejfu
 │
 ├── .claude/skills/               <-- 🪞 Lustrzana kopia .agents/skills/ dla Claude Code
+├── AGENTS.md                     # Punkt wejścia dla agentów (wskazuje .agents/AGENTS.md)
+├── CLAUDE.md                     # Import @AGENTS.md dla Claude Code / Claude Desktop
 │
 ├── sejf/                         <-- 📓 Czysty Sejf Obsidian (Twoje Dane)
 │   ├── .obsidian/                # Prekonfigurowane ustawienia (załączniki, Daily Notes)
@@ -129,10 +131,49 @@ flowchart TD
 4. Napisz dowolną pierwszą wiadomość (np. *„Cześć, zacznijmy!”*).
    * Agent automatycznie wykryje pierwsze uruchomienie, uruchomi wbudowany skill `setup`, przeprowadzi krótki wywiad w 3 krokach i sam zbuduje strukturę sejfu oraz skonfiguruje pliki `SOUL.md` i `MEMORY.md`.
 
+> [!NOTE] Claude Code i Claude Desktop
+> W katalogu głównym jest plik `CLAUDE.md`, który importuje `AGENTS.md`. Claude wczytuje go automatycznie, więc nie musisz niczego konfigurować. Instrukcja dla osób nietechnicznych: [Claude Desktop krok po kroku](#-claude-desktop-krok-po-kroku-tryb-code).
+
 ### Krok 3: Otwórz Sejf w Obsidianie
 1. Uruchom program **Obsidian**.
 2. Kliknij **Otwórz folder jako sejf** (Open folder as vault).
 3. Wskaż podfolder `sejf/` i ciesz się gotowym, spersonalizowanym centrum dowodzenia!
+
+---
+
+## 🧪 Przetestowane ścieżki
+
+Szablon to zwykłe pliki Markdown z zasadami w `AGENTS.md`. Sprawdziliśmy go na tych ścieżkach:
+
+| Narzędzie | Model | Plik startowy |
+| --- | --- | --- |
+| **Antigravity** | Gemini Flash 3.8 | `AGENTS.md` |
+| **OpenCode** | MiMo-V2.6-Flash Free | `AGENTS.md` |
+
+Ścieżka **Claude Desktop (tryb Code)** opisana niżej korzysta z `CLAUDE.md` i czeka na ręczne potwierdzenie. Inne narzędzia (Cursor, Windsurf, Cline) nie były testowane.
+
+---
+
+## 🖥️ Claude Desktop krok po kroku (tryb Code)
+
+Ścieżka dla osób, które nie chcą używać terminala. Claude Desktop ma wbudowany tryb Code (Claude Code w okienku aplikacji), który pracuje bezpośrednio na plikach w wybranym folderze.
+
+> [!WARNING] Nazwy przycisków mogą się różnić
+> Interfejs Claude Desktop zmienia się między wersjami, dlatego poniżej opisujemy kroki ogólnie. Jeśli coś wygląda inaczej, sprawdź aktualną dokumentację Claude Code na stronie Anthropic.
+
+1. **Zainstaluj Claude Desktop** z oficjalnej strony Anthropic i zaloguj się na swoje konto Claude.
+   <!-- ZRZUT EKRANU: ekran logowania Claude Desktop (do uzupełnienia, plik w assets/) -->
+2. **Przełącz aplikację w tryb Code.** Szukaj przełącznika lub zakładki z nazwą „Code” w oknie aplikacji (zwykły czat nie ma dostępu do plików).
+   <!-- ZRZUT EKRANU: przełącznik trybu Code (do uzupełnienia, plik w assets/) -->
+3. **Wskaż folder sejfu.** Przy rozpoczynaniu nowej sesji aplikacja powinna poprosić o wybór folderu roboczego (lub udostępnić przycisk wyboru folderu). Wybierz **główny folder projektu** (ten, w którym są `CLAUDE.md`, `.agents/` i `sejf/`), a nie sam podfolder `sejf/`.
+   <!-- ZRZUT EKRANU: wybór folderu roboczego (do uzupełnienia, plik w assets/) -->
+4. **Napisz pierwszą wiadomość** (np. *„Cześć, zacznijmy!”*). Claude wczyta `CLAUDE.md`, a przez niego zasady z `AGENTS.md`, i uruchomi skill `setup`.
+   <!-- ZRZUT EKRANU: pierwsza wiadomość i start skilla setup (do uzupełnienia, plik w assets/) -->
+5. **Zatwierdzaj zmiany plików.** Przy pierwszych edycjach aplikacja może pytać o zgodę na zapis. To normalne: agent tworzy notatki w `sejf/` i uzupełnia `.agents/SOUL.md` oraz `.agents/MEMORY.md`.
+   <!-- ZRZUT EKRANU: prośba o zgodę na edycję pliku (do uzupełnienia, plik w assets/) -->
+
+> [!TIP] Skille w Claude
+> Claude szuka skilli w `.claude/skills/`. Ten folder jest kopią `.agents/skills/` i jest już gotowy, więc skille (`setup`, `meeting-processor` itd.) działają od razu.
 
 ---
 
