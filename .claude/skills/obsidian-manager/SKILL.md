@@ -8,7 +8,7 @@ description: Standardy tworzenia, linkowania i zarządzania notatkami w sejfie O
 Ta umiejętność definiuje standardy formatowania, strukturyzowania oraz linkowania wiedzy w sejfie Obsidian (`sejf/`).
 
 > [!IMPORTANT] Reguły pracy
-> Reguły ogólne są wyłącznie w `.agents/AGENTS.md` (sekcja *Zasady Tworzenia i Edycji Notatek*) i obowiązują przy każdej operacji: higiena grafu i reguła Pulpitu (pkt 2), zapis ustaleń (pkt 3), tagi i czysta typografia (pkt 6), struktura folderów i załączniki (pkt 7). Ten skill ich nie powtarza, tylko dodaje szczegóły techniczne.
+> Reguły ogólne są wyłącznie w `.agents/AGENTS.md` (sekcja *Zasady Tworzenia i Edycji Notatek*) i obowiązują przy każdej operacji: higiena grafu i reguła Pulpitu (pkt 2), zapis ustaleń (pkt 3), wątpliwości i skill `grilling` (pkt 4), tagi i czysta typografia (pkt 6), struktura folderów i załączniki (pkt 7). Ten skill ich nie powtarza, tylko dodaje szczegóły techniczne.
 
 ---
 
@@ -25,12 +25,7 @@ Reguła Pulpitu: `.agents/AGENTS.md`, pkt 2. Poza nią notatki łączą się hor
 
 ---
 
-## 3. Zapis Ustaleń
-Zasady zapisu i postępowania przy wątpliwościach: `.agents/AGENTS.md`, pkt 3 i 4 (skill `grilling`).
-
----
-
-## 4. Standardy Wizualne, Callouts i Mermaid
+## 3. Standardy Wizualne, Callouts i Mermaid
 Stosuj bloki wyróżnień (Callouts) zgodne z Obsidianem:
 * `> [!NOTE]`: Ważny kontekst, tło sprawy.
 * `> [!TIP]`: Porada, trik, szybsze rozwiązanie.
@@ -41,12 +36,7 @@ W diagramach **Mermaid** zawsze otaczaj cudzysłowem etykiety węzłów i krawę
 
 ---
 
-## 5. Tagi i Typografia
-Zgodnie z `.agents/AGENTS.md`, pkt 6.
-
----
-
-## 6. Struktura Nowych Notatek w Bazie Wiedzy
+## 4. Struktura Nowych Notatek w Bazie Wiedzy
 Gdy tworzysz nową procedurę lub opis problemu w `sejf/Baza Wiedzy/`, stosuj schemat:
 ```markdown
 # 🛠️ [Nazwa Zagadnienia / Procedury]
@@ -69,8 +59,3 @@ Gdy tworzysz nową procedurę lub opis problemu w `sejf/Baza Wiedzy/`, stosuj sc
 ---
 #wiedza #procedura
 ```
-
----
-
-## 7. Struktura i Załączniki
-Zgodnie z `.agents/AGENTS.md`, pkt 7 (granularne podfoldery, załączniki w `sejf/_zasoby/`).
