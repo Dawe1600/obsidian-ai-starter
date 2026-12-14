@@ -39,7 +39,7 @@ WORKSPACE/
 │   ├── MEMORY.md                 # Aktywna pamięć długoterminowa asystenta
 │   ├── MEMORY_ARCHIVE.md         # Archiwum historycznych zmian pamięci (higiena kontekstu)
 │   ├── scripts/                  # Automatyzacje i skrypty w Pythonie (zero zewnętrznych zależności)
-│   │   ├── daily_note.py         # Generator notatki dziennej (Top 3 + Inbox mobilny)
+│   │   ├── daily_note.py         # Generator notatki dziennej z szablonu w sejfie
 │   │   ├── vault_lint.py         # Linter higieny grafu, wikilinków, Mermaid, typografii i rozmiaru pamięci
 │   │   └── sync_skills.py        # Kopia skilli do .claude/skills/ (Claude Code)
 │   └── skills/                   # Specjalistyczne umiejętności agenta
@@ -180,7 +180,7 @@ Szablon to zwykłe pliki Markdown z zasadami w `AGENTS.md`. Sprawdziliśmy go na
 ## ⚙️ Wbudowane Skrypty i Narzędzia
 
 W folderze `.agents/scripts/` znajdują się gotowe narzędzia w standardowym Pythonie 3 (zero zewnętrznych instalacji `pip`):
-* `daily_note.py`: tworzy czystą notatkę dzienną w `sejf/Daily Notes/YYYY-MM-DD.md` z sekcją *Focus Dnia*, *Priorytety Top 3* (bez duplikowania całej listy zadań) oraz *Szybki Zrzut Myśli (Telefon & Inbox)*.
+* `daily_note.py`: tworzy notatkę dzienną w `sejf/Daily Notes/YYYY-MM-DD.md` z szablonu `sejf/Baza Wiedzy/Szablony/Szablon Notatki Dziennej.md` (zmienne Obsidian Templates: `{{date}}`, `{{date:FORMAT}}`, `{{time}}`, `{{title}}`).
 * `vault_lint.py`: błyskawiczny linter spójności sejfu. Sprawdza higienę grafu (brak linków zwrotnych do Pulpitu), wykrywa martwe wikilinki, osierocone notatki, brakujące tagi, niecytowane nawiasy w etykietach Mermaid, zakazane pauzy oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 40 KB`). Flagi `--changed` (tylko pliki zmienione wg `git status`) i `--files` (wskazane pliki) pozwalają sprawdzić wyłącznie świeżo edytowane notatki.
 * `sync_skills.py`: kopiuje skille z `.agents/skills/` (źródło prawdy) do `.claude/skills/`, gdzie szuka ich Claude Code. Uruchom po dodaniu lub edycji skilla.
 

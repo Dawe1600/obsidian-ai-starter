@@ -28,4 +28,4 @@
 * 
 
 ---
-#daily
+#daily #{{date:YYYY-MM}}
