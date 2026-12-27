@@ -8,7 +8,10 @@ An Obsidian vault template in which an AI agent keeps notes, tasks and its own m
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-3776AB.svg)](docs/struktura.md#skrypty)
 
-![Sejfmate banner](assets/banner.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-en-dark.svg">
+  <img alt="Sejfmate: an Obsidian vault kept for you by an AI agent" src="assets/banner-en-light.svg" width="100%">
+</picture>
 
 > [!IMPORTANT]
 > **The template itself is in Polish.** That covers the agent's rules, the starter notes and everything in `docs/`. The default preferences also tell the agent to write in Polish. This page is a shorter version of the [Polish README](README.md).
