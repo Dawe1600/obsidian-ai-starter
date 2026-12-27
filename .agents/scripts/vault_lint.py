@@ -2,7 +2,9 @@
 """
 vault_lint.py - Linter higieny i spójności sejfu Obsidian.
 Weryfikuje regułę Pulpitu, martwe wikilinki (notatki i załączniki), osierocone notatki,
-brakujące tagi (inline oraz YAML frontmatter), błędy składni Mermaid oraz zakazane pauzy.
+brakujące tagi (inline oraz YAML frontmatter), błędy składni Mermaid, zakazane pauzy,
+numery PESEL i kont bankowych oraz brak dzisiejszej notatki.
+Stałe wyjątki: `.agents/sejf-wyjatki.txt` (w linii nazwa reguły i wzorzec ścieżki).
 Zero zewnętrznych zależności: używa wyłącznie biblioteki standardowej Pythona 3.
 """
 
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, field
+from datetime import date
 import fnmatch
 import json
 from pathlib import Path
@@ -26,7 +29,28 @@ if hasattr(sys.stdout, "reconfigure"):
 
 WYKLUCZONE_KATALOGI_SYSTEMOWE = {".obsidian", ".trash", ".git"}
 REGULA_TAGOW_FOLDERY = {"projekty", "baza wiedzy"}
-MEMORY_MAX_BYTES = 40960  # 40 KB: agent musi wczytać pamięć w całości jednym odczytem
+MEMORY_MAX_BYTES = 9216  # 9 KB: Claude Code ucina wynik hooka SessionStart powyżej 10 000 znaków
+FOLDER_DZIENNY = "Daily Notes"
+PLIK_WYJATKOW = "sejf-wyjatki.txt"
+
+# 26 cyfr ciągiem albo w grupach 2 + 6x4 z jednakowym separatorem, opcjonalnie z prefiksem PL.
+_KONTO = re.compile(r"(?<!\w)(?<!\d[.,])(?:PL ?)?(\d{2}([ -]?)\d{4}(?:\2\d{4}){5})(?!\w)", re.IGNORECASE)
+_PESEL = re.compile(r"(?<!\w)(?<!\d[.,])\d{11}(?!\w)")
+
+# Nazwy reguł i nagłówki w kolejności raportu.
+SEKCJE_RAPORTU = [
+    ("sensitive_data", "🔒 Dane wrażliwe (PESEL, numer konta)"),
+    ("pulpit_backlink", "🚨 Naruszenia reguły Pulpitu (linki zwrotne do Pulpitu)"),
+    ("dead_link", "⚠️  Martwe wikilinki (wskazują na nieistniejące pliki)"),
+    ("orphan_note", "🏝️  Osierocone notatki (brak linków przychodzących i wychodzących)"),
+    ("missing_tag", "🏷️  Brakujące tagi w Projektach / Bazie Wiedzy"),
+    ("empty_file", "📄 Puste notatki"),
+    ("mermaid_label", "📊 Błędy składni Mermaid - niecytowane nawiasy w etykietach |...|"),
+    ("forbidden_dash", "✏️  Zakazane znaki pauzy/półpauzy (m-dash / en-dash)"),
+    ("missing_daily", "📅 Brak dzisiejszej notatki"),
+    ("memory_too_large", "🧠 Przekroczony limit rozmiaru pamięci (.agents/MEMORY.md > 9 KB)"),
+    ("read_error", "❌ Błędy odczytu plików"),
+]
 
 
 @dataclass(frozen=True)
@@ -204,37 +228,82 @@ def sprawdz_mermaid_i_pauzy(tresc: str) -> tuple[list[tuple[int, str]], list[int
     return bledy_mermaid, bledy_pauz
 
 
+def czy_pesel(cyfry: str) -> bool:
+    """Sprawdza cyfrę kontrolną oraz miesiąc (z zakodowanym stuleciem) i dzień."""
+    c = [int(z) for z in cyfry]
+    suma = sum(w * x for w, x in zip((1, 3, 7, 9, 1, 3, 7, 9, 1, 3), c))
+    miesiac, dzien = (c[2] * 10 + c[3]) % 20, c[4] * 10 + c[5]
+    return (10 - suma % 10) % 10 == c[10] and 1 <= miesiac <= 12 and 1 <= dzien <= 31
+
+
+def czy_konto(cyfry: str) -> bool:
+    """Suma kontrolna IBAN dla polskiego numeru konta (PL = 2521)."""
+    return int(cyfry[2:] + "2521" + cyfry[:2]) % 97 == 1
+
+
+def znajdz_dane_wrazliwe(linia: str) -> list[str]:
+    """Zwraca zamaskowane opisy numerów PESEL i kont, nigdy pełne numery."""
+    wyniki: list[str] = []
+    for m in _KONTO.finditer(linia):
+        cyfry = re.sub(r"\D", "", m.group(1))
+        if czy_konto(cyfry):
+            wyniki.append(f"numer konta ***{cyfry[-4:]}")
+    wyniki.extend(f"PESEL ***{m.group()[-2:]}" for m in _PESEL.finditer(linia) if czy_pesel(m.group()))
+    return wyniki
+
+
+def wczytaj_wyjatki(sejf_dir: Path) -> list[tuple[str, str]]:
+    """Czyta stałe wyjątki: w linii nazwa reguły (`*` = wszystkie) i wzorzec ścieżki, `#` to komentarz."""
+    plik = sejf_dir.parent / ".agents" / PLIK_WYJATKOW
+    if not plik.is_file():
+        return []
+    wyjatki: list[tuple[str, str]] = []
+    for nr, linia in enumerate(plik.read_text(encoding="utf-8").splitlines(), start=1):
+        linia = linia.strip()
+        if not linia or linia.startswith("#"):
+            continue
+        czesci = linia.split(None, 1)
+        if len(czesci) != 2:
+            raise ValueError(f"{PLIK_WYJATKOW}, linia {nr}: po nazwie reguły brakuje wzorca ścieżki")
+        if czesci[0] != "*" and czesci[0] not in dict(SEKCJE_RAPORTU):
+            raise ValueError(f"{PLIK_WYJATKOW}, linia {nr}: nieznana reguła '{czesci[0]}'")
+        wyjatki.append((czesci[0], czesci[1]))
+    return wyjatki
+
+
+def _git_z(katalog: Path, *args: str) -> list[str]:
+    """Uruchamia Gita i dzieli wynik po NUL (z -z ścieżki z polskimi znakami nie są cytowane)."""
+    wynik = subprocess.run(["git", *args], cwd=katalog, capture_output=True, text=True, encoding="utf-8", check=True)
+    return wynik.stdout.split("\0")
+
+
 def wykryj_zmienione_pliki(sejf_dir: Path) -> set[Path]:
-    """Zwraca zbiór zmienionych lub nowych plików .md w sejfie na podstawie git status."""
+    """Zwraca pliki .md niezacommitowane oraz zacommitowane w ostatnich 24 godzinach.
+
+    Wtyczka Obsidian Git sama robi commity, więc sam `git status` pomijałby świeże edycje.
+    """
     try:
-        wynik = subprocess.run(
-            ["git", "status", "--porcelain", "-uall", "--", str(sejf_dir)],
-            cwd=sejf_dir.parent,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
-        )
-    except Exception:
+        korzen = Path(_git_z(sejf_dir, "rev-parse", "--show-toplevel")[0].strip())
+        status = _git_z(sejf_dir, "status", "--porcelain", "-z", "-uall", "--", ".")
+    except (OSError, subprocess.CalledProcessError):
         return set()
 
-    if wynik.returncode != 0:
-        return set()
+    sciezki: list[str] = []
+    wpisy = iter(status)
+    for wpis in wpisy:
+        if len(wpis) < 4:
+            continue
+        if "R" in wpis[:2] or "C" in wpis[:2]:
+            next(wpisy, None)  # stara nazwa przeniesionego pliku to osobny wpis
+        if "D" not in wpis[:2]:
+            sciezki.append(wpis[3:])
+    try:
+        sciezki += _git_z(sejf_dir, "log", "--since=24.hours", "--diff-filter=d", "--name-only", "--format=", "-z", "--", ".")
+    except (OSError, subprocess.CalledProcessError):
+        pass  # repozytorium bez commitów
 
-    zmienione: set[Path] = set()
-    for linia in wynik.stdout.splitlines():
-        if len(linia) < 4:
-            continue
-        status = linia[:2]
-        if "D" in status:
-            continue
-        sciezka_str = linia[3:].strip().strip('"')
-        if " -> " in sciezka_str:
-            sciezka_str = sciezka_str.split(" -> ", 1)[1].strip().strip('"')
-        kandydat = (sejf_dir.parent / sciezka_str).resolve()
-        if kandydat.suffix.lower() == ".md" and kandydat.is_file():
-            zmienione.add(kandydat)
-    return zmienione
+    kandydaci = {(korzen / s.strip("\n")).resolve() for s in sciezki if s.strip("\n")}
+    return {k for k in kandydaci if k.suffix.lower() == ".md" and k.is_file()}
 
 
 def normalizuj_celowe_pliki(sejf_dir: Path, raw_paths: list[str]) -> set[Path]:
@@ -310,7 +379,12 @@ def audytuj_sejf(
             if not ma_tagi(tresc):
                 issues.append(LintIssue("missing_tag", rel_path, "Brak tagu (#tag lub YAML tags)"))
 
-        # 4. Składnia Mermaid oraz zakaz pauz/półpauz
+        # 4. Dane wrażliwe (także w blokach kodu)
+        for nr_linii, linia in enumerate(tresc.splitlines(), start=1):
+            for opis in znajdz_dane_wrazliwe(linia):
+                issues.append(LintIssue("sensitive_data", rel_path, f"linia {nr_linii}: {opis}"))
+
+        # 5. Składnia Mermaid oraz zakaz pauz/półpauz
         m_err, p_err = sprawdz_mermaid_i_pauzy(tresc)
         for nr_linii, etykieta in m_err:
             issues.append(LintIssue("mermaid_label", rel_path, f"linia {nr_linii}: |{etykieta}|"))
@@ -318,7 +392,7 @@ def audytuj_sejf(
             linie_str = ", ".join(map(str, p_err))
             issues.append(LintIssue("forbidden_dash", rel_path, f"linie: {linie_str}"))
 
-    # 5. Osierocone notatki (brak linków przychodzących i wychodzących)
+    # 6. Osierocone notatki (brak linków przychodzących i wychodzących)
     for plik in index.md_files:
         if plik.name.lower() == "pulpit.md":
             continue
@@ -335,7 +409,13 @@ def audytuj_sejf(
                 continue
         issues = [i for i in issues if i.file.lower() in target_rel]
 
-    # 6. Limit rozmiaru .agents/MEMORY.md (zawsze sprawdzany, koszt ~0.1 ms)
+    # 7. Brak dzisiejszej notatki (tylko gdy w sejfie są już notatki dzienne)
+    dzienne = sejf_dir / FOLDER_DZIENNY
+    dzisiejsza = f"{date.today().isoformat()}.md"
+    if any(dzienne.glob("????-??-??.md")) and not (dzienne / dzisiejsza).is_file():
+        issues.append(LintIssue("missing_daily", f"{FOLDER_DZIENNY}/{dzisiejsza}", "utwórz przez: python .agents/scripts/daily_note.py"))
+
+    # 8. Limit rozmiaru .agents/MEMORY.md (zawsze sprawdzany, koszt ~0.1 ms)
     memory_file = sejf_dir.parent / ".agents" / "MEMORY.md"
     if memory_file.is_file():
         size = memory_file.stat().st_size
@@ -346,10 +426,12 @@ def audytuj_sejf(
                 LintIssue(
                     "memory_too_large",
                     ".agents/MEMORY.md",
-                    f"{kb:.1f} KB > limit {limit_kb:.0f} KB (zarchiwizuj starsze wpisy do .agents/MEMORY_ARCHIVE.md)",
+                    f"{kb:.1f} KB > limit {limit_kb:.0f} KB (przenieś szczegóły do notatek w sejfie lub do .agents/memory/)",
                 )
             )
 
+    wyjatki = wczytaj_wyjatki(sejf_dir)
+    issues = [i for i in issues if not any(r in ("*", i.rule) and czy_ignorowany(i.file, [w]) for r, w in wyjatki)]
     return index, issues
 
 
@@ -369,26 +451,15 @@ def drukuj_raport(index: VaultIndex, issues: list[LintIssue]) -> None:
         print("   - Brak osieroconych notatek i pustych plików.")
         print("   - Projekty i baza wiedzy posiadają spójne tagi.")
         print("   - Brak błędów składni etykiet Mermaid i zakazanych pauz.")
+        print("   - Brak numerów PESEL i kont bankowych.")
         print("=" * 60)
         return
-
-    sekcje = [
-        ("pulpit_backlink", "🚨 Naruszenia reguły Pulpitu (linki zwrotne do Pulpitu)"),
-        ("dead_link", "⚠️  Martwe wikilinki (wskazują na nieistniejące pliki)"),
-        ("orphan_note", "🏝️  Osierocone notatki (brak linków przychodzących i wychodzących)"),
-        ("missing_tag", "🏷️  Brakujące tagi w Projektach / Bazie Wiedzy"),
-        ("empty_file", "📄 Puste notatki"),
-        ("mermaid_label", "📊 Błędy składni Mermaid - niecytowane nawiasy w etykietach |...|"),
-        ("forbidden_dash", "✏️  Zakazane znaki pauzy/półpauzy (m-dash / en-dash)"),
-        ("memory_too_large", "🧠 Przekroczony limit rozmiaru pamięci (.agents/MEMORY.md > 40 KB)"),
-        ("read_error", "❌ Błędy odczytu plików"),
-    ]
 
     pogrupowane: dict[str, list[LintIssue]] = {}
     for issue in issues:
         pogrupowane.setdefault(issue.rule, []).append(issue)
 
-    for rule, naglowek in sekcje:
+    for rule, naglowek in SEKCJE_RAPORTU:
         lista = pogrupowane.get(rule, [])
         if not lista:
             continue
@@ -406,7 +477,7 @@ def parsuj_argumenty(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--path", type=Path, default=None, help="Ścieżka do katalogu sejfu (domyślnie wykrywana automatycznie).")
     parser.add_argument("--ignore", action="append", default=[], help="Wzorzec ścieżki względnej do pominięcia (można podać wielokrotnie).")
     parser.add_argument("--files", nargs="+", default=[], help="Sprawdź wyłącznie wskazane pliki .md.")
-    parser.add_argument("--changed", action="store_true", help="Sprawdź wyłącznie zmienione lub nowe pliki .md wg git status.")
+    parser.add_argument("--changed", action="store_true", help="Sprawdź wyłącznie zmienione lub nowe pliki .md (niezacommitowane i z commitów z ostatnich 24 h).")
     parser.add_argument("--json", action="store_true", help="Zwróć wynik audytu w formacie JSON.")
     return parser.parse_args(argv)
 
@@ -433,7 +504,11 @@ def main(argv: list[str] | None = None) -> int:
                 print("✨ Brak zmienionych lub wskazanych plików .md do sprawdzenia.")
             return 0
 
-    index, issues = audytuj_sejf(sejf_dir, ignore_patterns=args.ignore, target_files=target_files)
+    try:
+        index, issues = audytuj_sejf(sejf_dir, ignore_patterns=args.ignore, target_files=target_files)
+    except ValueError as exc:
+        print(f"❌ Błąd: {exc}")
+        return 1
 
     if args.json:
         payload = {

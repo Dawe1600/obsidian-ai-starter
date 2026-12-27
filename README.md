@@ -36,8 +36,9 @@ WORKSPACE/
 ├── .agents/                      <-- 🤖 Warstwa operacyjna (Mózg Agenta)
 │   ├── SOUL.md                   # Tożsamość, charakter i styl asystenta
 │   ├── AGENTS.md                 # Kodeks i zasady postępowania agenta
-│   ├── MEMORY.md                 # Aktywna pamięć długoterminowa asystenta
-│   ├── MEMORY_ARCHIVE.md         # Archiwum historycznych zmian pamięci (higiena kontekstu)
+│   ├── MEMORY.md                 # Pamięć długoterminowa asystenta (krótki indeks)
+│   ├── memory/                   # Tematyczne pliki pamięci, czytane na żądanie
+│   ├── sejf-wyjatki.txt          # Stałe wyjątki od reguł lintera
 │   ├── scripts/                  # Automatyzacje i skrypty w Pythonie (zero zewnętrznych zależności)
 │   │   ├── daily_note.py         # Generator notatki dziennej z szablonu w sejfie
 │   │   ├── vault_lint.py         # Linter higieny grafu, wikilinków, Mermaid, typografii i rozmiaru pamięci
@@ -49,7 +50,9 @@ WORKSPACE/
 │       ├── meeting-processor/    # Transkrypcje i podsumowania nagrań ze spotkań/wykładów
 │       └── vault-lint/           # Narzędzie audytu i naprawy spójności sejfu
 │
-├── .claude/skills/               <-- 🪞 Lustrzana kopia .agents/skills/ dla Claude Code
+├── .claude/
+│   ├── settings.json             # Hook SessionStart: wczytuje MEMORY.md na starcie sesji
+│   └── skills/                   <-- 🪞 Lustrzana kopia .agents/skills/ dla Claude Code
 │
 ├── sejf/                         <-- 📓 Czysty Sejf Obsidian (Twoje Dane)
 │   ├── .obsidian/                # Prekonfigurowane ustawienia (załączniki, Daily Notes)
@@ -74,7 +77,7 @@ flowchart TD
         direction TB
         Soul["🎭 SOUL.md<br/>Tożsamość, ton i styl"]
         Agents["📜 AGENTS.md<br/>Reguły i procedury"]
-        Memory["🧠 MEMORY.md + ARCHIVE<br/>Pamięć trwała z rotacją"]
+        Memory["🧠 MEMORY.md + memory/<br/>Indeks i pliki tematyczne"]
         Tools["🛠️ scripts/ & skills/<br/>daily_note, vault_lint, meeting-processor"]
     end
 
@@ -105,7 +108,7 @@ flowchart TD
 1. **Czystość w Obsidianie:** W aplikacji Obsidian otwierasz podfolder `sejf/`. Twój graf powiązań i drzewo plików są wolne od technicznych skryptów, logów i reguł, a wszystkie grafiki i zrzuty ekranu lądują automatycznie w `sejf/_zasoby/`.
 2. **Higiena grafu wiedzy i walidacja Mermaid:** Zastosowano regułę czystego grafu (`Pulpit` łączy się wyłącznie z hubami kategorii), a wbudowany linter `vault_lint.py` pilnuje poprawnych wikilinków, tagów, cytowania nawiasów w diagramach Mermaid (`|"..."|`) oraz czystej typografii (brak pauz `—`/`–`).
 3. **Przetwarzanie nagrań audio (`meeting-processor`):** Wrzuć nagranie ze spotkania, szkolenia lub wykładu (`.m4a`, `.mp3`, `.wav`), a agent wygeneruje ustrukturyzowaną transkrypcję, podsumowanie z diagramem Mermaid i tabelą zadań (Action Items) oraz automatycznie dopisze zadania do Twojej listy.
-4. **Higiena okna kontekstowego (`MEMORY_ARCHIVE.md`):** Twoja pamięć AI żyje w pliku `MEMORY.md`, a starsze wpisy historyczne są rotowane do `MEMORY_ARCHIVE.md`, dzięki czemu agent zachowuje pełną pamięć bez zapychania kontekstu. Linter pilnuje twardego limitu `40 KB`, aby pamięć zawsze dała się wczytać w całości.
+4. **Pamięć jako indeks (`MEMORY.md` + `memory/`):** `MEMORY.md` to krótki indeks (profil, preferencje, stan obszarów), a szczegóły leżą w plikach tematycznych i w notatkach, które agent czyta tylko w razie potrzeby. W Claude Code indeks wczytuje się sam na starcie sesji (hook `SessionStart`), w innych narzędziach agent czyta go zgodnie z `AGENTS.md`. Linter pilnuje limitu `9 KB`, bo dłuższy wynik hooka zostałby ucięty.
 5. **Gotowa synchronizacja PC + Telefon (Zero Lock-in):** W `sejf/Baza Wiedzy/` znajdziesz gotową instrukcję bezpłatnej synchronizacji sejfu między wieloma komputerami i telefonem (iOS / Android) przez prywatne repozytorium GitHub i wtyczkę Obsidian Git, wraz z pancernym `.gitignore` chroniącym przed wrzuceniem kluczy czy ciężkich plików audio.
 
 ---
@@ -140,7 +143,7 @@ flowchart TD
 
 W folderze `.agents/scripts/` znajdują się gotowe narzędzia w standardowym Pythonie 3 (zero zewnętrznych instalacji `pip`):
 * `daily_note.py`: tworzy notatkę dzienną w `sejf/Daily Notes/YYYY-MM-DD.md` z szablonu `sejf/Baza Wiedzy/Szablony/Szablon Notatki Dziennej.md` (zmienne Obsidian Templates: `{{date}}`, `{{date:FORMAT}}`, `{{time}}`, `{{title}}`).
-* `vault_lint.py`: błyskawiczny linter spójności sejfu. Sprawdza higienę grafu (brak linków zwrotnych do Pulpitu), wykrywa martwe wikilinki, osierocone notatki, brakujące tagi, niecytowane nawiasy w etykietach Mermaid, zakazane pauzy oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 40 KB`). Flagi `--changed` (tylko pliki zmienione wg `git status`) i `--files` (wskazane pliki) pozwalają sprawdzić wyłącznie świeżo edytowane notatki.
+* `vault_lint.py`: błyskawiczny linter spójności sejfu. Sprawdza higienę grafu (brak linków zwrotnych do Pulpitu), wykrywa martwe wikilinki, osierocone notatki, brakujące tagi, niecytowane nawiasy w etykietach Mermaid, zakazane pauzy, numery PESEL i kont bankowych, brak dzisiejszej notatki oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 9 KB`). Stałe wyjątki wpisujesz w `.agents/sejf-wyjatki.txt`. Flagi `--changed` (pliki niezacommitowane i z commitów z ostatnich 24 godzin) i `--files` (wskazane pliki) pozwalają sprawdzić wyłącznie świeżo edytowane notatki.
 * `sync_skills.py`: kopiuje skille z `.agents/skills/` (źródło prawdy) do `.claude/skills/`, gdzie szuka ich Claude Code. Uruchom po dodaniu lub edycji skilla.
 
 Uruchomienie w terminalu:
@@ -160,6 +163,12 @@ python .agents/scripts/sync_skills.py
 
 > [!TIP] Brak Pythona na komputerze? Żaden problem!
 > Skrypt Pythona to tylko opcjonalne ułatwienie. Twój asystent AI potrafi wykonać dokładnie to samo bezpośrednio w oknie czatu: wystarczy napisać: *„Wygeneruj moją notatkę na dziś”*, a agent utworzy plik sam, bez potrzeby instalowania czegokolwiek.
+
+> [!NOTE] Claude Code na Windowsie
+> Hook wczytujący pamięć potrzebuje Git Basha (instaluje się razem z [Git for Windows](https://git-scm.com/download/win)). Bez niego agent sam przeczyta `MEMORY.md` na podstawie reguły w `AGENTS.md`.
+
+> [!NOTE] Masz sejf ze starszej wersji szablonu?
+> Usuń z `MEMORY.md` sekcję *Historia Zmian Pamięci* (przebieg jest w Git i w notatkach dziennych). Dotychczasowy `MEMORY_ARCHIVE.md` możesz zostawić jako archiwum tylko do odczytu.
 
 ---
 

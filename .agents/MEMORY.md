@@ -1,6 +1,6 @@
 # 🧠 Pamięć Długoterminowa Agenta
 
-> Trwała pamięć asystenta. Agent zapoznaje się z nią na początku każdej sesji i aktualizuje ją w razie nowych ustaleń.
+> Trwała pamięć asystenta. To indeks: profil, preferencje, stan obszarów i spis plików tematycznych. Zasady zapisu są w `.agents/AGENTS.md`.
 
 ---
 
@@ -19,12 +19,14 @@
 
 ---
 
-## 🚀 Aktywne Projekty
-1. **Wdrożenie Sejfu Obsidian z Agentem AI:**
-   * Status: W trakcie konfiguracji.
-   * Cel: Przetestowanie asystenta, synchronizacji zadań i generowania notatek dziennych.
+## 📂 Pliki Tematyczne (`.agents/memory/`)
+> Nie ładują się same. Agent czyta właściwy plik, gdy dotyczy go temat rozmowy.
+
+* *(Brak. Przykład wpisu: `memory/styl-pisania.md`: ton maili i szkiców.)*
 
 ---
 
-## 📜 Historia Zmian Pamięci
-* **Inicjalizacja:** Utworzenie początkowej struktury pamięci długoterminowej asystenta.
+## 🚀 Aktywne Obszary
+1. **Wdrożenie Sejfu Obsidian z Agentem AI:**
+   * Status: W trakcie konfiguracji.
+   * Cel: Przetestowanie asystenta, synchronizacji zadań i generowania notatek dziennych.

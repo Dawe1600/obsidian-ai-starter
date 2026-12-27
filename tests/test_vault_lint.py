@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+from datetime import date
 import io
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from tests._wspolne import FIXTURES, zaladuj_skrypt
 
@@ -123,7 +125,9 @@ class TestFlagiCli(MiniSejf):
 
         git("init", "-q")
         git("add", ".")
-        git("commit", "-qm", "start")
+        stara = "2020-01-01T12:00:00"
+        with mock.patch.dict(os.environ, {"GIT_AUTHOR_DATE": stara, "GIT_COMMITTER_DATE": stara}):
+            git("commit", "-qm", "start")
 
         kod, wyjscie = self.uruchom_main("--changed")
         self.assertEqual(kod, 0)
@@ -135,6 +139,62 @@ class TestFlagiCli(MiniSejf):
         self.assertIn("Notatki/Nowa.md", wyjscie)
         self.assertIn("[[Zgubiony]]", wyjscie)
         self.assertNotIn("Notatki/Martwy.md", wyjscie)
+
+        # Polskie znaki w ścieżce i świeży commit (np. z wtyczki Obsidian Git).
+        (self.sejf / "Notatki" / "Żółta łódź.md").write_text("Link [[Zatopiony]]\n", encoding="utf-8")
+        self.assertIn("[[Zatopiony]]", self.uruchom_main("--changed", "--json")[1])
+        git("add", ".")
+        git("commit", "-qm", "vault backup")
+        _, wyjscie = self.uruchom_main("--changed", "--json")
+        self.assertIn("[[Zatopiony]]", wyjscie)
+        self.assertNotIn("Notatki/Martwy.md", wyjscie)
+
+
+class TestDanychWrazliwych(unittest.TestCase):
+    # Numery przykładowe z dokumentacji, nie należą do nikogo.
+    PESEL = "44051401359"
+    KONTO = "61 1090 1014 0000 0712 1981 2874"
+
+    def test_znajduje_i_maskuje(self) -> None:
+        for tekst, wynik in [
+            (f"PESEL: {self.PESEL}.", ["PESEL ***59"]),
+            (f"konto {self.KONTO}, dalej", ["numer konta ***2874"]),
+            (f"PL{self.KONTO}".replace(" ", ""), ["numer konta ***2874"]),
+        ]:
+            with self.subTest(tekst=tekst):
+                self.assertEqual(vault_lint.znajdz_dane_wrazliwe(tekst), wynik)
+
+    def test_pomija_inne_liczby(self) -> None:
+        for tekst in ["44051401358", f"x{self.PESEL}", f"0.{self.PESEL}", f"1{self.PESEL}", "tel. 123 456 789", "61109010140000071219812875"]:
+            with self.subTest(tekst=tekst):
+                self.assertEqual(vault_lint.znajdz_dane_wrazliwe(tekst), [])
+
+
+class TestNotatkiDziennejIWyjatkow(MiniSejf):
+    def test_brak_dzisiejszej_notatki(self) -> None:
+        dzienne = self.sejf / "Daily Notes"
+        dzienne.mkdir()
+        self.assertNotIn("missing_daily", {r for r, _ in self.reguly()})
+        (dzienne / "2020-01-01.md").write_text("[[Projekt A]]\n", encoding="utf-8")
+        self.assertIn("missing_daily", {r for r, _ in self.reguly()})
+        (dzienne / f"{date.today().isoformat()}.md").write_text("[[Projekt A]]\n", encoding="utf-8")
+        self.assertNotIn("missing_daily", {r for r, _ in self.reguly()})
+
+    def zapisz_wyjatki(self, tekst: str) -> None:
+        (self.root / ".agents").mkdir(exist_ok=True)
+        (self.root / ".agents" / "sejf-wyjatki.txt").write_text(tekst, encoding="utf-8")
+
+    def test_wyjatek_wylacza_tylko_wskazana_regule(self) -> None:
+        self.zapisz_wyjatki("# komentarz\ndead_link  Notatki/*\n")
+        reguly = self.reguly()
+        self.assertNotIn(("dead_link", "Notatki/Martwy.md"), reguly)
+        self.assertIn(("pulpit_backlink", "Notatki/Martwy.md"), reguly)
+
+    def test_bledny_wyjatek_jest_zglaszany(self) -> None:
+        self.zapisz_wyjatki("literowka  Notatki/*\n")
+        kod, wyjscie = self.uruchom_main()
+        self.assertEqual(kod, 1)
+        self.assertIn("nieznana reguła", wyjscie)
 
 
 if __name__ == "__main__":

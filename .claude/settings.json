@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '# Pamięć asystenta (.agents/MEMORY.md, ładowana przez hook SessionStart)\\n\\n'; cat \"$CLAUDE_PROJECT_DIR/.agents/MEMORY.md\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
