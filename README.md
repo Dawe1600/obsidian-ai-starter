@@ -37,7 +37,7 @@ Szablon sejfu Obsidian, w którym agent AI prowadzi notatki, zadania i własną 
 3. Napisz pierwszą wiadomość, na przykład „Cześć, zaczynamy!”. Agent przeprowadzi wywiad w trzech krokach i skonfiguruje sejf. Usunie też folder `assets/` z grafikami tego README.
 4. W Obsidianie wybierz „Otwórz folder jako sejf” i wskaż podfolder **`sejf/`**.
 
-Szablon przetestowano w Antigravity na modelu Gemini Flash 3.8 oraz w OpenCode na modelu MiMo-V2.6-Flash Free.
+Szablon przetestowano w Claude Code, w Antigravity na modelu Gemini Flash 3.8 oraz w OpenCode na modelu MiMo-V2.6-Flash Free.
 
 ## Jak to działa
 
