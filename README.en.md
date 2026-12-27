@@ -42,7 +42,7 @@ Two names you will see throughout: *sejf* means "vault", and *Pulpit* is the das
 3. Send a first message, for example "Cześć, zaczynamy!" ("Hi, let's start!"). The agent asks questions in three steps and sets up the vault. It also deletes `assets/`, which only holds the images for this README.
 4. In Obsidian, choose "Open folder as vault" and select the **`sejf/`** subfolder.
 
-The template has been tested in Antigravity with Gemini Flash 3.8 and in OpenCode with MiMo-V2.6-Flash Free.
+The template has been tested in Claude Code, in Antigravity with Gemini Flash 3.8, and in OpenCode with MiMo-V2.6-Flash Free.
 
 ## How it works
 
