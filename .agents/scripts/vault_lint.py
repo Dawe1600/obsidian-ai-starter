@@ -1,231 +1,212 @@
 #!/usr/bin/env python3
 """
 vault_lint.py - Linter higieny i spójności sejfu Obsidian.
-Weryfikuje regułę Pulpitu, martwe wikilinki (notatki i załączniki), osierocone notatki,
-brakujące tagi (inline oraz YAML frontmatter), błędy składni Mermaid, zakazane pauzy,
-numery PESEL i kont bankowych oraz brak dzisiejszej notatki.
-Stałe wyjątki: `.agents/sejf-wyjatki.txt` (w linii nazwa reguły i wzorzec ścieżki).
-Zero zewnętrznych zależności: używa wyłącznie biblioteki standardowej Pythona 3.
+
+Działa tak samo jak `sejf lint` z https://github.com/Dawe1600/sejf-cli (te same reguły,
+opcje i raport), ale nie wymaga budowania: używa wyłącznie biblioteki standardowej Pythona 3.
+Celowe różnice: limit MEMORY.md (9 KB) i brak uwagi o dzisiejszej notatce, dopóki w sejfie
+nie ma żadnej notatki dziennej.
+
+Stałe wyjątki: .agents/sejf-wyjatki.txt, w linii nazwa reguły (* = wszystkie) i wzorzec ścieżki.
+Kod wyjścia: 0 bez uwag, 1 są uwagi, 2 błąd.
 """
 
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
-import fnmatch
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 
 # Zapewnienie poprawnego kodowania UTF-8 na konsoli Windows
-if hasattr(sys.stdout, "reconfigure"):
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+for _strumien in (sys.stdout, sys.stderr):
+    if hasattr(_strumien, "reconfigure"):
+        try:
+            _strumien.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
 
-WYKLUCZONE_KATALOGI_SYSTEMOWE = {".obsidian", ".trash", ".git"}
-REGULA_TAGOW_FOLDERY = {"projekty", "baza wiedzy"}
-MEMORY_MAX_BYTES = 9216  # 9 KB: Claude Code ucina wynik hooka SessionStart powyżej 10 000 znaków
+KATALOGI_SYSTEMOWE = {".obsidian", ".trash", ".git"}
+FOLDERY_Z_TAGAMI = {"projekty", "baza wiedzy"}
 FOLDER_DZIENNY = "Daily Notes"
-PLIK_WYJATKOW = "sejf-wyjatki.txt"
-
-# 26 cyfr ciągiem albo w grupach 2 + 6x4 z jednakowym separatorem, opcjonalnie z prefiksem PL.
-_KONTO = re.compile(r"(?<!\w)(?<!\d[.,])(?:PL ?)?(\d{2}([ -]?)\d{4}(?:\2\d{4}){5})(?!\w)", re.IGNORECASE)
-_PESEL = re.compile(r"(?<!\w)(?<!\d[.,])\d{11}(?!\w)")
+PLIK_PAMIECI = ".agents/MEMORY.md"
+PLIK_WYJATKOW = ".agents/sejf-wyjatki.txt"
+MEMORY_MAX_BYTES = 9216  # 9 KB: Claude Code ucina wynik hooka SessionStart powyżej 10 000 znaków
 
 # Nazwy reguł i nagłówki w kolejności raportu.
-SEKCJE_RAPORTU = [
-    ("sensitive_data", "🔒 Dane wrażliwe (PESEL, numer konta)"),
-    ("pulpit_backlink", "🚨 Naruszenia reguły Pulpitu (linki zwrotne do Pulpitu)"),
-    ("dead_link", "⚠️  Martwe wikilinki (wskazują na nieistniejące pliki)"),
-    ("orphan_note", "🏝️  Osierocone notatki (brak linków przychodzących i wychodzących)"),
-    ("missing_tag", "🏷️  Brakujące tagi w Projektach / Bazie Wiedzy"),
-    ("empty_file", "📄 Puste notatki"),
-    ("mermaid_label", "📊 Błędy składni Mermaid - niecytowane nawiasy w etykietach |...|"),
-    ("forbidden_dash", "✏️  Zakazane znaki pauzy/półpauzy (m-dash / en-dash)"),
-    ("missing_daily", "📅 Brak dzisiejszej notatki"),
-    ("memory_too_large", "🧠 Przekroczony limit rozmiaru pamięci (.agents/MEMORY.md > 9 KB)"),
-    ("read_error", "❌ Błędy odczytu plików"),
-]
+REGULY = {
+    "sensitive_data": "Dane wrażliwe (PESEL, numer konta)",
+    "pulpit_backlink": "Linki zwrotne do Pulpitu",
+    "dead_link": "Martwe wikilinki",
+    "orphan_note": "Osierocone notatki",
+    "missing_tag": "Brak tagu w Projektach lub Bazie Wiedzy",
+    "empty_file": "Puste notatki",
+    "mermaid_label": "Mermaid: nawias w etykiecie bez cudzysłowu",
+    "forbidden_dash": "Pauzy i półpauzy",
+    "missing_daily": "Brak dzisiejszej notatki",
+    "memory_too_large": "Za duży plik pamięci",
+    "read_error": "Błędy odczytu",
+}
+
+
+class BladSejfu(Exception):
+    """Powód przerwania programu, gotowy do pokazania użytkownikowi."""
 
 
 @dataclass(frozen=True)
-class LintIssue:
+class Uwaga:
     rule: str
     file: str
     detail: str
+    line: int | None = None
+    suggestion: str | None = None  # najbardziej podobna notatka przy martwym linku
 
 
-@dataclass
-class VaultIndex:
-    sejf_dir: Path
-    md_files: list[Path] = field(default_factory=list)
-    by_rel_path: dict[str, Path] = field(default_factory=dict)
-    by_name: dict[str, list[Path]] = field(default_factory=dict)
+# --- Czytanie Markdownu ---
+
+PROZA, PLOT, KOD, MERMAID = "proza", "płot", "kod", "mermaid"
 
 
-def znajdz_sejf_dir() -> Path:
-    """Wykrywa katalog sejfu względem skryptu lub bieżącego katalogu."""
-    skrypt_dir = Path(__file__).resolve().parent
-    root_dir = skrypt_dir.parents[1]
-    sejf_dir = root_dir / "sejf"
-    if not sejf_dir.exists():
-        sejf_dir = Path.cwd() / "sejf"
-    return sejf_dir
+def linie_tekstu(tekst: str) -> list[str]:
+    """Dzieli tylko po LF i CRLF (str.splitlines dzieli też po innych znakach)."""
+    linie = tekst.split("\n")
+    if linie[-1] == "":
+        linie.pop()
+    return [linia[:-1] if linia.endswith("\r") else linia for linia in linie]
 
 
-def czy_ignorowany(rel_posix: str, wzorce: list[str]) -> bool:
-    """Sprawdza, czy ścieżka względna pasuje do któregokolwiek wzorca wykluczeń."""
-    rel_lower = rel_posix.lower()
-    return any(fnmatch.fnmatch(rel_lower, w.lower()) for w in wzorce)
-
-
-def zbuduj_indeks(sejf_dir: Path, ignore_patterns: list[str]) -> VaultIndex:
-    """Indeksuje wszystkie pliki w sejfie (notatki .md oraz załączniki binarne/media)."""
-    index = VaultIndex(sejf_dir=sejf_dir)
-
-    for plik in sorted(sejf_dir.rglob("*")):
-        if not plik.is_file():
+def oznacz_linie(tekst: str) -> list[tuple[int, str, str]]:
+    """Zwraca (numer, linia, miejsce), gdzie miejsce to proza, płot, kod albo mermaid."""
+    wynik: list[tuple[int, str, str]] = []
+    miejsce = PROZA
+    for nr, linia in enumerate(linie_tekstu(tekst), start=1):
+        poczatek = linia.lstrip()
+        if poczatek.startswith(("```", "~~~")):
+            wynik.append((nr, linia, PLOT))
+            if miejsce != PROZA:
+                miejsce = PROZA
+            else:
+                miejsce = MERMAID if re.match(r"```mermaid(?!\w)", poczatek, re.I | re.A) else KOD
             continue
-        rel_parts = plik.relative_to(sejf_dir).parts
-        if any(part in WYKLUCZONE_KATALOGI_SYSTEMOWE for part in rel_parts):
-            continue
-
-        rel_posix = plik.relative_to(sejf_dir).as_posix()
-        rel_lower = rel_posix.lower()
-
-        index.by_rel_path[rel_lower] = plik
-        if plik.suffix.lower() == ".md":
-            rel_bez_ext = rel_lower[:-3]
-            index.by_rel_path[rel_bez_ext] = plik
-            index.by_name.setdefault(plik.stem.lower(), []).append(plik)
-            if not czy_ignorowany(rel_posix, ignore_patterns):
-                index.md_files.append(plik)
-        else:
-            index.by_name.setdefault(plik.name.lower(), []).append(plik)
-
-    return index
+        wynik.append((nr, linia, miejsce))
+    return wynik
 
 
-def iteruj_linie_poza_kodem(tresc: str):
-    """Generator zwracający (nr_linii, linia_bez_inline_code) z zachowaniem dokładnych numerów linii."""
-    w_bloku_kodu = False
-    for nr_linii, linia in enumerate(tresc.splitlines(), start=1):
-        if re.match(r"^\s*(?:```|~~~)", linia):
-            w_bloku_kodu = not w_bloku_kodu
-            continue
-        if w_bloku_kodu:
-            continue
-        bez_inline = re.sub(r"`[^`\n]+`", "", linia)
-        yield nr_linii, bez_inline
+def bez_kodu(linia: str) -> str:
+    """Usuwa kod w grawisach."""
+    return re.sub(r"`[^`]+`", "", linia)
 
 
-def wyciagnij_wikilinki(tresc: str) -> list[str]:
-    """Zwraca listę celów wikilinków (bez aliasów i kotwic), ignorując bloki kodu."""
-    wyniki: list[str] = []
-    for _, linia in iteruj_linie_poza_kodem(tresc):
-        znalezione = re.findall(r"\[\[([^\]\|#\n]+)(?:#[^\]\|\n]+)?(?:\|[^\]\n]+)?\]\]", linia)
-        wyniki.extend(z.strip() for z in znalezione if z.strip())
-    return wyniki
+_WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]")
 
 
-def ma_tagi_yaml(tresc: str) -> bool:
-    """Sprawdza, czy YAML frontmatter definiuje niepuste pole tags."""
-    if not tresc.startswith("---"):
+def wikilinki(linia: str) -> list[str]:
+    """Cele wikilinków bez aliasów i kotwic. W tabeli kreska aliasu to `\\|`."""
+    cele = (m.strip().strip("\\").strip() for m in _WIKILINK.findall(linia))
+    return [cel for cel in cele if cel]
+
+
+_TAG = re.compile(r"(?<![^ \t])#[\w\-/ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]+(?=[ \t.,;:!?]|$)", re.A)
+
+
+def ma_tag(linia: str) -> bool:
+    return not re.match(r"\s*#{1,6}[ \t]", linia) and bool(_TAG.search(linia))
+
+
+def ma_tagi_yaml(tekst: str) -> bool:
+    """Sprawdza, czy YAML frontmatter ustawia niepuste pole tags."""
+    linie = linie_tekstu(tekst)
+    if not tekst.startswith("---") or linie[0].strip() != "---":
         return False
-    linie = tresc.splitlines()
-    if len(linie) < 3 or linie[0].strip() != "---":
+    koniec = next((i for i, linia in enumerate(linie[1:], start=1) if linia.strip() == "---"), None)
+    if koniec is None:
         return False
-
-    frontmatter: list[str] = []
-    for linia in linie[1:]:
-        if linia.strip() == "---":
-            break
-        frontmatter.append(linia)
-    else:
-        return False
-
-    for i, linia in enumerate(frontmatter):
-        m = re.match(r"^\s*tags\s*:\s*(.*)$", linia, re.IGNORECASE)
-        if not m:
+    for i in range(1, koniec):
+        klucz, dwukropek, wartosc = linie[i].partition(":")
+        if not dwukropek or klucz.strip().lower() != "tags":
             continue
-        wartosc = m.group(1).strip()
-        if wartosc and wartosc != "[]":
+        if wartosc.strip() not in ("", "[]"):
             return True
-        for kolejna in frontmatter[i + 1 :]:
-            if re.match(r"^\s*-\s+\S+", kolejna):
+        for linia in linie[i + 1:koniec]:
+            if linia.strip().startswith("- "):
                 return True
-            if kolejna.strip() and not kolejna.startswith((" ", "\t")):
+            if linia.strip() and linia[0] not in " \t":
                 break
     return False
 
 
-def ma_tagi(tresc: str) -> bool:
-    """Sprawdza czy notatka zawiera tag w YAML frontmatter lub inline (#tag)."""
-    if ma_tagi_yaml(tresc):
-        return True
-    for _, linia in iteruj_linie_poza_kodem(tresc):
-        if re.match(r"^\s*#{1,6}\s+", linia):
+def zle_etykiety(linia: str) -> list[str]:
+    """Etykiety krawędzi Mermaid z nawiasem poza cudzysłowem."""
+    etykiety = (m.strip() for m in re.findall(r"\|([^|]+)\|", linia))
+    return [e for e in etykiety if ("(" in e or ")" in e) and not (e.startswith('"') and e.endswith('"'))]
+
+
+# --- Pauzy ---
+
+PAUZY = "\u2014\u2013"
+
+
+def ma_pauze(tekst: str) -> bool:
+    return any(znak in tekst for znak in PAUZY)
+
+
+# Kod, cele linków i adresy: tu pauza zostaje.
+_CHRONIONE = re.compile(r"`[^`]+`|\[\[.*?\]\]|\]\(.*?\)|https?://[^ \t)>|]*")
+
+
+def _otwiera_linie(przed: str) -> bool:
+    """Czy przed pauzą są tylko znaki cytatu i listy (łącznik zrobiłby z niej punkt listy)."""
+    if re.search(r"[^0-9 \t>*+\-.)]", przed):
+        return False
+    return not re.search(r"[0-9]", przed) or (bool(re.search(r"[.)]", przed)) and przed.endswith(" "))
+
+
+def zamien_pauzy(linia: str) -> str:
+    wynik: list[str] = []
+    i = 0
+    while i < len(linia):
+        chronione = _CHRONIONE.match(linia, i)
+        if chronione:
+            wynik.append(chronione.group())
+            i = chronione.end()
             continue
-        if re.search(r"(?:^|\s)#[a-zA-Z0-9_\-\/ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]+(?=\s|$|[.,;:!?])", linia):
-            return True
-    return False
+        znak = linia[i]
+        wynik.append("-" if znak in PAUZY and not _otwiera_linie(linia[:i]) else znak)
+        i += 1
+    return "".join(wynik)
 
 
-def rozwiaz_link(cel: str, index: VaultIndex) -> list[Path]:
-    """Rozwiązuje cel wikilinku do listy pasujących plików w indeksie sejfu."""
-    norm = cel.replace("\\", "/").strip().lower()
-    if norm in index.by_rel_path:
-        return [index.by_rel_path[norm]]
-
-    if norm.endswith(".md") and norm[:-3] in index.by_rel_path:
-        return [index.by_rel_path[norm[:-3]]]
-
-    nazwa = Path(norm).name
-    if nazwa in index.by_name:
-        return index.by_name[nazwa]
-
-    if nazwa.endswith(".md") and nazwa[:-3] in index.by_name:
-        return index.by_name[nazwa[:-3]]
-
-    return []
+def zaplanuj_zamiany(tekst: str) -> list[tuple[int, str, str]]:
+    """Zwraca (numer, przed, po) dla linii prozy, w których zmieni się pauza."""
+    zamiany = []
+    for nr, linia, miejsce in oznacz_linie(tekst):
+        if miejsce == PROZA and ma_pauze(linia):
+            po = zamien_pauzy(linia)
+            if po != linia:
+                zamiany.append((nr, linia, po))
+    return zamiany
 
 
-def sprawdz_mermaid_i_pauzy(tresc: str) -> tuple[list[tuple[int, str]], list[int]]:
-    """Wykrywa niecytowane nawiasy w etykietach krawędzi Mermaid oraz zakazane pauzy z dokładnymi numerami linii."""
-    bledy_mermaid: list[tuple[int, str]] = []
-    bledy_pauz: list[int] = []
-    w_bloku_kodu = False
-    w_bloku_mermaid = False
+def zastosuj_zamiany(tekst: str, zamiany: list[tuple[int, str, str]]) -> str:
+    """Zmienia tylko wskazane linie, z zachowaniem końców linii."""
+    surowe = tekst.split("\n")
+    for nr, _, po in zamiany:
+        surowe[nr - 1] = po + ("\r" if surowe[nr - 1].endswith("\r") else "")
+    return "\n".join(surowe)
 
-    for nr_linii, linia in enumerate(tresc.splitlines(), start=1):
-        if re.match(r"^\s*```mermaid\b", linia, re.IGNORECASE):
-            w_bloku_kodu = True
-            w_bloku_mermaid = True
-            continue
-        if re.match(r"^\s*(?:```|~~~)", linia):
-            w_bloku_kodu = not w_bloku_kodu
-            if not w_bloku_kodu:
-                w_bloku_mermaid = False
-            continue
 
-        if w_bloku_mermaid:
-            for etykieta in re.findall(r"\|([^|\n]+)\|", linia):
-                s = etykieta.strip()
-                if ("(" in s or ")" in s) and not (s.startswith('"') and s.endswith('"')):
-                    bledy_mermaid.append((nr_linii, s))
-            continue
+# --- Dane wrażliwe ---
 
-        if not w_bloku_kodu:
-            bez_inline = re.sub(r"`[^`\n]+`", "", linia)
-            if "\u2014" in bez_inline or "\u2013" in bez_inline:
-                bledy_pauz.append(nr_linii)
-
-    return bledy_mermaid, bledy_pauz
+_START = r"(?:(?<!\w)PL|(?<!\w)(?<!\d[.,]))"
+# 26 cyfr ciągiem albo w grupach 2 + 6x4 z jednakowym separatorem; 11 cyfr to kandydat na PESEL.
+_NUMER = re.compile(
+    _START + r"(?:(?P<konto>\d{2}(?P<sep>[ -]?)\d{4}(?:(?P=sep)\d{4}){5})|(?P<pesel>\d{11}))(?!\w)", re.I | re.A
+)
 
 
 def czy_pesel(cyfry: str) -> bool:
@@ -242,54 +223,335 @@ def czy_konto(cyfry: str) -> bool:
 
 
 def znajdz_dane_wrazliwe(linia: str) -> list[str]:
-    """Zwraca zamaskowane opisy numerów PESEL i kont, nigdy pełne numery."""
-    wyniki: list[str] = []
-    for m in _KONTO.finditer(linia):
-        cyfry = re.sub(r"\D", "", m.group(1))
-        if czy_konto(cyfry):
-            wyniki.append(f"numer konta ***{cyfry[-4:]}")
-    wyniki.extend(f"PESEL ***{m.group()[-2:]}" for m in _PESEL.finditer(linia) if czy_pesel(m.group()))
-    return wyniki
+    """Zwraca zamaskowane opisy numerów, nigdy pełne numery."""
+    wynik: list[str] = []
+    i = 0
+    while True:
+        m = _NUMER.search(linia, i)
+        if not m:
+            return wynik
+        i = m.start() + 1
+        if m["konto"]:
+            cyfry = re.sub(r"\D", "", m["konto"])
+            if czy_konto(cyfry):
+                wynik.append(f"numer konta ***{cyfry[-4:]}")
+                i = m.end()
+        else:
+            i = m.end()
+            if czy_pesel(m["pesel"]):
+                wynik.append(f"PESEL ***{m['pesel'][-2:]}")
 
 
-def wczytaj_wyjatki(sejf_dir: Path) -> list[tuple[str, str]]:
-    """Czyta stałe wyjątki: w linii nazwa reguły (`*` = wszystkie) i wzorzec ścieżki, `#` to komentarz."""
-    plik = sejf_dir.parent / ".agents" / PLIK_WYJATKOW
-    if not plik.is_file():
-        return []
-    wyjatki: list[tuple[str, str]] = []
-    for nr, linia in enumerate(plik.read_text(encoding="utf-8").splitlines(), start=1):
-        linia = linia.strip()
-        if not linia or linia.startswith("#"):
-            continue
-        czesci = linia.split(None, 1)
-        if len(czesci) != 2:
-            raise ValueError(f"{PLIK_WYJATKOW}, linia {nr}: po nazwie reguły brakuje wzorca ścieżki")
-        if czesci[0] != "*" and czesci[0] not in dict(SEKCJE_RAPORTU):
-            raise ValueError(f"{PLIK_WYJATKOW}, linia {nr}: nieznana reguła '{czesci[0]}'")
-        wyjatki.append((czesci[0], czesci[1]))
-    return wyjatki
+# --- Wyjątki ---
+
+class Wyjatki:
+    """Wyjątki od reguł: pary (reguła, wzorzec ścieżki)."""
+
+    def __init__(self, tekst: str = "", pomijane: list[str] | None = None):
+        self._pozycje = [("*", self._wzorzec(w)) for w in pomijane or []]
+        for nr, linia in enumerate(linie_tekstu(tekst), start=1):
+            linia = linia.strip()
+            if not linia or linia.startswith("#"):
+                continue
+            regula, spacja, wzorzec = linia.partition(" ")
+            if not spacja:
+                raise BladSejfu(f"linia {nr}: po nazwie reguły brakuje wzorca ścieżki")
+            if regula != "*" and regula not in REGULY:
+                raise BladSejfu(f"linia {nr}: nieznana reguła '{regula}'")
+            self._pozycje.append((regula, self._wzorzec(wzorzec.strip())))
+
+    @staticmethod
+    def _wzorzec(tekst: str) -> re.Pattern:
+        """`*` to dowolny tekst, także z `/`, a `?` to jeden znak."""
+        czesci = {"*": ".*", "?": "."}
+        return re.compile("".join(czesci.get(z, re.escape(z)) for z in tekst.lower()), re.S)
+
+    def pomija_plik(self, sciezka: str) -> bool:
+        return self.pomija("*", sciezka)
+
+    def pomija(self, regula: str, sciezka: str) -> bool:
+        return any(r in ("*", regula) and w.fullmatch(sciezka.lower()) for r, w in self._pozycje)
 
 
-def _git_z(katalog: Path, *args: str) -> list[str]:
-    """Uruchamia Gita i dzieli wynik po NUL (z -z ścieżki z polskimi znakami nie są cytowane)."""
-    wynik = subprocess.run(["git", *args], cwd=katalog, capture_output=True, text=True, encoding="utf-8", check=True)
-    return wynik.stdout.split("\0")
-
-
-def wykryj_zmienione_pliki(sejf_dir: Path) -> set[Path]:
-    """Zwraca pliki .md niezacommitowane oraz zacommitowane w ostatnich 24 godzinach.
-
-    Wtyczka Obsidian Git sama robi commity, więc sam `git status` pomijałby świeże edycje.
-    """
+def wczytaj_wyjatki(baza: Path, pomijane: list[str]) -> Wyjatki:
+    plik = baza / PLIK_WYJATKOW
     try:
-        korzen = Path(_git_z(sejf_dir, "rev-parse", "--show-toplevel")[0].strip())
-        status = _git_z(sejf_dir, "status", "--porcelain", "-z", "-uall", "--", ".")
-    except (OSError, subprocess.CalledProcessError):
-        return set()
+        return Wyjatki(czytaj(plik) if plik.exists() else "", pomijane)
+    except UnicodeDecodeError:
+        raise BladSejfu(f"{plik.as_posix()} nie jest w UTF-8")
+    except BladSejfu as blad:
+        raise BladSejfu(f"{plik.as_posix()}, {blad}")
 
+
+# --- Pliki sejfu i wikilinki ---
+
+def czytaj(plik: Path) -> str:
+    """Czyta UTF-8 bez zmiany końców linii."""
+    return plik.read_bytes().decode("utf-8")
+
+
+def czy_markdown(sciezka: str) -> bool:
+    return sciezka.lower().endswith(".md")
+
+
+def bez_rozszerzenia(sciezka: str) -> str:
+    return sciezka[:-3] if czy_markdown(sciezka) else sciezka
+
+
+def nazwa(sciezka: str) -> str:
+    return sciezka.rpartition("/")[2]
+
+
+def _rodzaj(sciezka: str) -> str:
+    """Rozszerzenie załącznika albo pusty tekst dla notatki: nagranie nie zastąpi podsumowania."""
+    _, kropka, roz = nazwa(sciezka).lower().rpartition(".")
+    if not kropka or roz == "md" or not 2 <= len(roz.encode()) <= 4 or " " in roz:
+        return ""
+    return roz
+
+
+def _do_porownania(sciezka: str) -> str:
+    return bez_rozszerzenia(nazwa(sciezka).lower()).replace("-", " ").replace("_", " ")
+
+
+def odleglosc(a: str, b: str, limit: int) -> int:
+    """Odległość edycyjna albo `limit`, gdy jest co najmniej taka."""
+    if abs(len(a) - len(b)) >= limit:
+        return limit
+    wiersz = list(range(len(b) + 1))
+    for i, znak in enumerate(a, start=1):
+        poprzedni, wiersz = wiersz, [i]
+        for j, inny in enumerate(b):
+            wiersz.append(min(poprzedni[j] + (znak != inny), wiersz[j] + 1, poprzedni[j + 1] + 1))
+        if min(wiersz) >= limit:
+            return limit
+    return min(wiersz[-1], limit)
+
+
+class Sejf:
+    """Pliki sejfu i sposób, w jaki trafiają do nich wikilinki."""
+
+    def __init__(self, katalog: Path, wyjatki: Wyjatki):
+        self.katalog = katalog
+        self.pliki = list(self._przejdz(katalog, ""))
+        self.notatki = [p for p in self.pliki if czy_markdown(p) and not wyjatki.pomija_plik(p)]
+        self._wg_sciezki: dict[str, str] = {}
+        self._wg_nazwy: dict[str, list[str]] = {}
+        for p in self.pliki:
+            male = p.lower()
+            self._wg_sciezki[bez_rozszerzenia(male)] = p
+            self._wg_sciezki[male] = p
+            self._wg_nazwy.setdefault(bez_rozszerzenia(nazwa(male)), []).append(p)
+
+    def _przejdz(self, katalog: Path, prefiks: str):
+        with os.scandir(katalog) as wpisy:
+            posortowane = sorted(wpisy, key=lambda w: w.name)
+        for wpis in posortowane:
+            if wpis.name in KATALOGI_SYSTEMOWE:
+                continue
+            if wpis.is_dir(follow_symlinks=False):
+                yield from self._przejdz(Path(wpis.path), f"{prefiks}{wpis.name}/")
+            elif wpis.is_file():  # dowiązanie do pliku się liczy, do folderu nie
+                yield prefiks + wpis.name
+
+    def rozwiaz(self, cel: str) -> list[str]:
+        """Pliki, na które może wskazywać link; pusta lista to martwy link."""
+        szukany = bez_rozszerzenia(cel.replace("\\", "/").strip().lower())
+        if szukany in self._wg_sciezki:
+            return [self._wg_sciezki[szukany]]
+        return self._wg_nazwy.get(nazwa(szukany), [])
+
+    def podpowiedz(self, cel: str) -> str | None:
+        """Ścieżka o najbardziej podobnej nazwie."""
+        szukany = _do_porownania(cel.replace("\\", "/"))
+        najlepszy, najblizej = None, max(1, len(szukany) // 5) + 1
+        for p in self.pliki:
+            if _rodzaj(p) != _rodzaj(cel):
+                continue
+            ile = odleglosc(szukany, _do_porownania(p), najblizej)
+            if ile < najblizej:
+                najlepszy, najblizej = p, ile
+        return None if najlepszy is None else bez_rozszerzenia(najlepszy)
+
+
+# --- Audyt ---
+
+def audytuj(sejf: Sejf, wyjatki: Wyjatki, zakres: set[str] | None) -> tuple[int, list[Uwaga]]:
+    """Zwraca liczbę sprawdzonych notatek i uwagi. `zakres` to ścieżki małymi literami, None to cały sejf.
+
+    Czyta zawsze wszystkie notatki, bo o osieroceniu decydują linki z pozostałych.
+    """
+    uwagi: list[Uwaga] = []
+    powiazane: set[str] = set()
+    notatki = set(sejf.notatki)
+    w_zakresie = [p for p in sejf.notatki if zakres is None or p.lower() in zakres]
+    sprawdzane = set(w_zakresie)
+
+    for sciezka in sejf.notatki:
+        zglaszaj = sciezka in sprawdzane
+        try:
+            tekst = czytaj(sejf.katalog / sciezka)
+        except (OSError, UnicodeDecodeError) as blad:
+            if zglaszaj:
+                opis = "plik nie jest w UTF-8" if isinstance(blad, UnicodeDecodeError) else str(blad.strerror)
+                uwagi.append(Uwaga("read_error", sciezka, opis))
+            continue
+        if not tekst.strip():
+            if zglaszaj:
+                uwagi.append(Uwaga("empty_file", sciezka, "pusty plik"))
+            continue
+
+        linie = oznacz_linie(tekst)
+        for nr, linia, miejsce in linie:
+            if miejsce != PROZA or "[[" not in linia:
+                continue
+            for cel in wikilinki(bez_kodu(linia)):
+                if zglaszaj and nazwa(sciezka).lower() != "pulpit.md" and _czy_pulpit(cel):
+                    uwagi.append(Uwaga("pulpit_backlink", sciezka, f"[[{cel}]]", nr))
+                cele = sejf.rozwiaz(cel)
+                if not cele and zglaszaj:
+                    uwagi.append(Uwaga("dead_link", sciezka, f"[[{cel}]]", nr, sejf.podpowiedz(cel)))
+                for docelowy in cele:
+                    if docelowy in notatki:
+                        powiazane |= {sciezka, docelowy}
+        if zglaszaj:
+            uwagi += _sprawdz_tresc(sciezka, tekst, linie)
+
+    for sciezka in w_zakresie:
+        if sciezka not in powiazane and sciezka.lower() != "pulpit.md":
+            uwagi.append(Uwaga("orphan_note", sciezka, "brak powiązań"))
+    return len(w_zakresie), [u for u in uwagi if not wyjatki.pomija(u.rule, u.file)]
+
+
+def _czy_pulpit(cel: str) -> bool:
+    return bez_rozszerzenia(cel.replace("\\", "/").lower()) in ("pulpit", "sejf/pulpit")
+
+
+def _sprawdz_tresc(sciezka: str, tekst: str, linie: list[tuple[int, str, str]]) -> list[Uwaga]:
+    uwagi: list[Uwaga] = []
+    wymaga_tagu = bool(FOLDERY_Z_TAGAMI & set(sciezka.lower().split("/")[:-1]))
+    otagowana = not wymaga_tagu or ma_tagi_yaml(tekst)
+    pauzy: list[str] = []
+    for nr, linia, miejsce in linie:
+        uwagi += [Uwaga("sensitive_data", sciezka, opis, nr) for opis in znajdz_dane_wrazliwe(linia)]
+        if miejsce == MERMAID:
+            uwagi += [Uwaga("mermaid_label", sciezka, f"|{e}|", nr) for e in zle_etykiety(linia)]
+        if miejsce != PROZA:
+            continue
+        czysta = bez_kodu(linia)
+        otagowana = otagowana or ma_tag(czysta)
+        if ma_pauze(czysta):
+            pauzy.append(str(nr))
+    if not otagowana:
+        uwagi.append(Uwaga("missing_tag", sciezka, "brak #tagu i tags w YAML"))
+    if pauzy:
+        uwagi.append(Uwaga("forbidden_dash", sciezka, f"linie: {', '.join(pauzy)}"))
+    return uwagi
+
+
+def sprawdz_otoczenie(sejf_dir: Path) -> list[Uwaga]:
+    """Reguły, które nie dotyczą pojedynczych notatek."""
+    uwagi: list[Uwaga] = []
+    dzienne = sejf_dir / FOLDER_DZIENNY
+    dzisiejsza = f"{date.today().isoformat()}.md"
+    if any(dzienne.glob("????-??-??.md")) and not (dzienne / dzisiejsza).exists():
+        opis = "utwórz przez: python .agents/scripts/daily_note.py"
+        uwagi.append(Uwaga("missing_daily", f"{FOLDER_DZIENNY}/{dzisiejsza}", opis))
+    pamiec = sejf_dir.parent / PLIK_PAMIECI
+    if pamiec.is_file() and pamiec.stat().st_size > MEMORY_MAX_BYTES:
+        opis = f"{pamiec.stat().st_size / 1024:.1f} KB, limit {MEMORY_MAX_BYTES // 1024} KB"
+        uwagi.append(Uwaga("memory_too_large", PLIK_PAMIECI, opis))
+    return uwagi
+
+
+# --- Raport ---
+
+def jako_tekst(sejf_dir: Path, sprawdzone: int, uwagi: list[Uwaga]) -> str:
+    wynik = [f"Sejf: {sejf_dir.as_posix()}", f"Sprawdzone notatki: {sprawdzone}"]
+    for regula, naglowek in REGULY.items():
+        grupa = [u for u in uwagi if u.rule == regula]
+        if not grupa:
+            continue
+        wynik += ["", f"{naglowek} ({len(grupa)})"]
+        for u in grupa:
+            miejsce = u.file if u.line is None else f"{u.file}:{u.line}"
+            wynik.append(f"  {miejsce}  {u.detail}")
+            if u.suggestion is not None:
+                wynik.append(f"    może: [[{u.suggestion}]]")
+    wynik += ["", f"Razem uwag: {len(uwagi)}" if uwagi else "Bez uwag."]
+    return "\n".join(wynik) + "\n"
+
+
+def jako_json(sejf_dir: Path, sprawdzone: int, uwagi: list[Uwaga]) -> str:
+    dane = {
+        "vault": sejf_dir.as_posix(),
+        "scanned_notes": sprawdzone,
+        "issue_count": len(uwagi),
+        "issues": [{k: v for k, v in vars(u).items() if v is not None} for u in uwagi],
+    }
+    return json.dumps(dane, ensure_ascii=False, indent=2) + "\n"
+
+
+def napraw_pauzy(sejf: Sejf, wyjatki: Wyjatki, zakres: set[str] | None, zapisz: bool) -> str:
+    """Pokazuje zamiany pauz na łączniki, a z `zapisz` także je zapisuje."""
+    wynik: list[str] = []
+    ile = 0
+    for sciezka in sejf.notatki:
+        if (zakres is not None and sciezka.lower() not in zakres) or wyjatki.pomija("forbidden_dash", sciezka):
+            continue
+        plik = sejf.katalog / sciezka
+        try:
+            tekst = czytaj(plik)
+        except UnicodeDecodeError:
+            raise BladSejfu(f"plik nie jest w UTF-8: {plik.as_posix()}")
+        zamiany = zaplanuj_zamiany(tekst)
+        ile += len(zamiany)
+        wynik += [f"{sciezka}:{nr}\n  - {przed.strip()}\n  + {po.strip()}\n" for nr, przed, po in zamiany]
+        if zapisz and zamiany:
+            plik.write_bytes(zastosuj_zamiany(tekst, zamiany).encode("utf-8"))
+    if not ile:
+        wynik.append("Nie ma pauz do zamiany.\n")
+    elif zapisz:
+        wynik.append(f"\nZapisano, zmienione linie: {ile}\n")
+    else:
+        wynik.append(f"\nLinie do zmiany: {ile}. Zapis: ta sama komenda z --write\n")
+    return "".join(wynik)
+
+
+# --- Wiersz poleceń ---
+
+def znajdz_sejf(podany: Path | None) -> Path:
+    """Podany katalog, sejf obok tego skryptu albo najbliższy `sejf` obok `.agents` w górę."""
+    if podany is not None:
+        if not podany.is_dir():
+            raise BladSejfu(f"nie ma katalogu: {podany.as_posix()}")
+        return podany.resolve()
+    tu = Path.cwd().resolve()
+    for katalog in (Path(__file__).resolve().parents[2], tu, *tu.parents):
+        if (katalog / "sejf").is_dir() and (katalog / ".agents").is_dir():
+            return katalog / "sejf"
+    raise BladSejfu("nie widzę tu sejfu, podaj --path KATALOG")
+
+
+def _git(katalog: Path, *args: str) -> str:
+    try:
+        wynik = subprocess.run(["git", *args], cwd=katalog, capture_output=True, text=True, encoding="utf-8")
+    except OSError as blad:
+        raise BladSejfu(f"nie udało się uruchomić Gita: {blad.strerror}")
+    if wynik.returncode:
+        raise BladSejfu(f"Git zgłosił błąd: {wynik.stderr.strip()}")
+    return wynik.stdout
+
+
+def ostatnio_zmienione(sejf_dir: Path) -> set[str]:
+    """Ścieżki (małymi literami) plików niezacommitowanych i zacommitowanych w ostatnich 24 godzinach.
+
+    Obsidian Git sam robi commity, więc sam `git status` pomijałby świeże edycje.
+    Opcja -z zostawia polskie znaki w ścieżkach bez zmian.
+    """
+    prefiks = _git(sejf_dir, "rev-parse", "--show-prefix").strip()
     sciezki: list[str] = []
-    wpisy = iter(status)
+    wpisy = iter(_git(sejf_dir, "status", "--porcelain", "-z", "-uall", "--", ".").split("\0"))
     for wpis in wpisy:
         if len(wpis) < 4:
             continue
@@ -297,231 +559,79 @@ def wykryj_zmienione_pliki(sejf_dir: Path) -> set[Path]:
             next(wpisy, None)  # stara nazwa przeniesionego pliku to osobny wpis
         if "D" not in wpis[:2]:
             sciezki.append(wpis[3:])
-    try:
-        sciezki += _git_z(sejf_dir, "log", "--since=24.hours", "--diff-filter=d", "--name-only", "--format=", "-z", "--", ".")
-    except (OSError, subprocess.CalledProcessError):
-        pass  # repozytorium bez commitów
-
-    kandydaci = {(korzen / s.strip("\n")).resolve() for s in sciezki if s.strip("\n")}
-    return {k for k in kandydaci if k.suffix.lower() == ".md" and k.is_file()}
+    log = _git(sejf_dir, "log", "--since=24.hours", "--diff-filter=d", "--name-only", "--format=", "-z", "--", ".")
+    sciezki += [s.strip() for s in log.split("\0")]
+    return {s[len(prefiks):].lower() for s in sciezki if s.startswith(prefiks) and czy_markdown(s)}
 
 
-def normalizuj_celowe_pliki(sejf_dir: Path, raw_paths: list[str]) -> set[Path]:
-    """Rozwiązuje ścieżki z --files względem CWD lub katalogu sejfu."""
-    sejf_res = sejf_dir.resolve()
-    wynik: set[Path] = set()
-    for raw in raw_paths:
-        p = Path(raw)
-        if not p.is_absolute():
-            if (Path.cwd() / p).exists():
-                p = Path.cwd() / p
-            else:
-                p = sejf_res / p
-        p_res = p.resolve()
-        if p_res.is_file() and p_res.suffix.lower() == ".md":
-            wynik.add(p_res)
+def wskazane_pliki(sejf_dir: Path, podane: list[str]) -> set[str]:
+    """Ścieżki z --files: najpierw względem bieżącego folderu, potem sejfu."""
+    wynik: set[str] = set()
+    for podana in podane:
+        plik = Path(podana) if Path(podana).exists() else sejf_dir / podana
+        if not plik.exists():
+            raise BladSejfu(f"nie ma pliku: {podana}")
+        try:
+            wzgledna = plik.resolve().relative_to(sejf_dir).as_posix()
+        except ValueError:
+            wzgledna = ""
+        if not czy_markdown(wzgledna):
+            raise BladSejfu(f"to nie jest notatka z sejfu: {podana}")
+        wynik.add(wzgledna.lower())
     return wynik
 
 
-def audytuj_sejf(
-    sejf_dir: Path,
-    ignore_patterns: list[str] | None = None,
-    target_files: set[Path] | None = None,
-) -> tuple[VaultIndex, list[LintIssue]]:
-    """Przeprowadza pełny audyt sejfu i zwraca indeks oraz listę wykrytych uwag."""
-    wzorce = ignore_patterns or []
-    index = zbuduj_indeks(sejf_dir, wzorce)
-    issues: list[LintIssue] = []
-
-    if not index.md_files:
-        return index, issues
-
-    md_set = set(index.md_files)
-    linki_wychodzace: dict[Path, set[Path]] = {p: set() for p in index.md_files}
-    linki_przychodzace: dict[Path, set[Path]] = {p: set() for p in index.md_files}
-
-    for plik in index.md_files:
-        rel_path = plik.relative_to(sejf_dir).as_posix()
-        try:
-            tresc = plik.read_text(encoding="utf-8")
-        except Exception as exc:
-            issues.append(LintIssue("read_error", rel_path, str(exc)))
-            continue
-
-        if not tresc.strip():
-            issues.append(LintIssue("empty_file", rel_path, "Pusty plik"))
-            continue
-
-        wikilinki = wyciagnij_wikilinki(tresc)
-
-        # 1. Reguła Pulpitu (brak linków zwrotnych do Pulpitu z notatek podrzędnych)
-        if plik.name.lower() != "pulpit.md":
-            for link in wikilinki:
-                cel_norm = link.replace("\\", "/").strip().lower()
-                if cel_norm in ("pulpit", "pulpit.md", "sejf/pulpit", "sejf/pulpit.md"):
-                    issues.append(LintIssue("pulpit_backlink", rel_path, f"[[{link}]]"))
-
-        # 2. Weryfikacja wikilinków (notatki + załączniki)
-        for link in wikilinki:
-            cele = rozwiaz_link(link, index)
-            if not cele:
-                issues.append(LintIssue("dead_link", rel_path, f"[[{link}]]"))
-                continue
-
-            for docelowy in cele:
-                if docelowy in md_set:
-                    linki_wychodzace[plik].add(docelowy)
-                    linki_przychodzace[docelowy].add(plik)
-
-        # 3. Wymóg tagów w folderach Projekty i Baza Wiedzy (również w podfolderach)
-        foldery_sciezki = {p.lower() for p in plik.relative_to(sejf_dir).parts[:-1]}
-        if foldery_sciezki & REGULA_TAGOW_FOLDERY:
-            if not ma_tagi(tresc):
-                issues.append(LintIssue("missing_tag", rel_path, "Brak tagu (#tag lub YAML tags)"))
-
-        # 4. Dane wrażliwe (także w blokach kodu)
-        for nr_linii, linia in enumerate(tresc.splitlines(), start=1):
-            for opis in znajdz_dane_wrazliwe(linia):
-                issues.append(LintIssue("sensitive_data", rel_path, f"linia {nr_linii}: {opis}"))
-
-        # 5. Składnia Mermaid oraz zakaz pauz/półpauz
-        m_err, p_err = sprawdz_mermaid_i_pauzy(tresc)
-        for nr_linii, etykieta in m_err:
-            issues.append(LintIssue("mermaid_label", rel_path, f"linia {nr_linii}: |{etykieta}|"))
-        if p_err:
-            linie_str = ", ".join(map(str, p_err))
-            issues.append(LintIssue("forbidden_dash", rel_path, f"linie: {linie_str}"))
-
-    # 6. Osierocone notatki (brak linków przychodzących i wychodzących)
-    for plik in index.md_files:
-        if plik.name.lower() == "pulpit.md":
-            continue
-        if not linki_przychodzace[plik] and not linki_wychodzace[plik]:
-            issues.append(LintIssue("orphan_note", plik.relative_to(sejf_dir).as_posix(), "Brak powiązań"))
-
-    if target_files is not None:
-        sejf_res = sejf_dir.resolve()
-        target_rel: set[str] = set()
-        for p in target_files:
-            try:
-                target_rel.add(p.resolve().relative_to(sejf_res).as_posix().lower())
-            except ValueError:
-                continue
-        issues = [i for i in issues if i.file.lower() in target_rel]
-
-    # 7. Brak dzisiejszej notatki (tylko gdy w sejfie są już notatki dzienne)
-    dzienne = sejf_dir / FOLDER_DZIENNY
-    dzisiejsza = f"{date.today().isoformat()}.md"
-    if any(dzienne.glob("????-??-??.md")) and not (dzienne / dzisiejsza).is_file():
-        issues.append(LintIssue("missing_daily", f"{FOLDER_DZIENNY}/{dzisiejsza}", "utwórz przez: python .agents/scripts/daily_note.py"))
-
-    # 8. Limit rozmiaru .agents/MEMORY.md (zawsze sprawdzany, koszt ~0.1 ms)
-    memory_file = sejf_dir.parent / ".agents" / "MEMORY.md"
-    if memory_file.is_file():
-        size = memory_file.stat().st_size
-        if size > MEMORY_MAX_BYTES:
-            kb = size / 1024
-            limit_kb = MEMORY_MAX_BYTES / 1024
-            issues.append(
-                LintIssue(
-                    "memory_too_large",
-                    ".agents/MEMORY.md",
-                    f"{kb:.1f} KB > limit {limit_kb:.0f} KB (przenieś szczegóły do notatek w sejfie lub do .agents/memory/)",
-                )
-            )
-
-    wyjatki = wczytaj_wyjatki(sejf_dir)
-    issues = [i for i in issues if not any(r in ("*", i.rule) and czy_ignorowany(i.file, [w]) for r, w in wyjatki)]
-    return index, issues
+def parsuj_argumenty(argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Linter higieny i spójności sejfu Obsidian.",
+        epilog=f"Stałe wyjątki: {PLIK_WYJATKOW}. Kod wyjścia: 0 bez uwag, 1 są uwagi, 2 błąd.",
+        allow_abbrev=False,
+    )
+    parser.add_argument("--changed", action="store_true", help="tylko notatki zmienione od ostatniego commita lub w ostatnich 24 h")
+    parser.add_argument("--files", nargs="+", action="extend", default=[], metavar="PLIK", help="tylko wskazane notatki")
+    parser.add_argument("--ignore", action="append", default=[], metavar="WZORZEC", help="pomija notatki o pasującej ścieżce (można powtórzyć)")
+    parser.add_argument("--json", action="store_true", help="wynik w JSON")
+    parser.add_argument("--fix", action="store_true", help="pokazuje, jak zamieni pauzy na łączniki; niczego nie zapisuje")
+    parser.add_argument("--write", action="store_true", help="razem z --fix: zapisuje te zamiany")
+    parser.add_argument("--path", type=Path, metavar="KATALOG", help="katalog sejfu (domyślnie wykrywany)")
+    args = parser.parse_args(argv)
+    if args.write and not args.fix:
+        parser.error("--write działa tylko razem z --fix")
+    if args.fix and args.json:
+        parser.error("--fix i --json nie działają razem")
+    return args
 
 
-def drukuj_raport(index: VaultIndex, issues: list[LintIssue]) -> None:
-    """Formatuje czytelny raport audytu na wyjście standardowe."""
-    print("=" * 60)
-    print(" 🔍 RAPORT AUDYTU SEJFU OBSIDIAN (Vault Lint)")
-    print("=" * 60)
-    print(f"📁 Przeskanowano notatek: {len(index.md_files)}")
-    print(f"📂 Ścieżka sejfu: {index.sejf_dir}")
-    print("-" * 60)
-
-    if not issues:
-        print("✨ Gratulacje! Twój sejf jest w 100% czysty i zgodny ze standardami:")
-        print("   - Zero naruszeń reguły Pulpitu (czysty graf powiązań).")
-        print("   - Wszystkie wikilinki (notatki i załączniki) wskazują na istniejące pliki.")
-        print("   - Brak osieroconych notatek i pustych plików.")
-        print("   - Projekty i baza wiedzy posiadają spójne tagi.")
-        print("   - Brak błędów składni etykiet Mermaid i zakazanych pauz.")
-        print("   - Brak numerów PESEL i kont bankowych.")
-        print("=" * 60)
-        return
-
-    pogrupowane: dict[str, list[LintIssue]] = {}
-    for issue in issues:
-        pogrupowane.setdefault(issue.rule, []).append(issue)
-
-    for rule, naglowek in SEKCJE_RAPORTU:
-        lista = pogrupowane.get(rule, [])
-        if not lista:
-            continue
-        print(f"\n{naglowek} ({len(lista)}):")
-        for item in lista:
-            print(f"   * {item.file} -> {item.detail}")
-
-    print("\n" + "=" * 60)
-    print(f"Łącznie wykryto uwag: {len(issues)}")
-    print("=" * 60)
-
-
-def parsuj_argumenty(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Linter higieny i spójności sejfu Obsidian.")
-    parser.add_argument("--path", type=Path, default=None, help="Ścieżka do katalogu sejfu (domyślnie wykrywana automatycznie).")
-    parser.add_argument("--ignore", action="append", default=[], help="Wzorzec ścieżki względnej do pominięcia (można podać wielokrotnie).")
-    parser.add_argument("--files", nargs="+", default=[], help="Sprawdź wyłącznie wskazane pliki .md.")
-    parser.add_argument("--changed", action="store_true", help="Sprawdź wyłącznie zmienione lub nowe pliki .md (niezacommitowane i z commitów z ostatnich 24 h).")
-    parser.add_argument("--json", action="store_true", help="Zwróć wynik audytu w formacie JSON.")
-    return parser.parse_args(argv)
+def wykonaj(args: argparse.Namespace) -> tuple[str, int]:
+    """Zwraca tekst do wypisania i kod wyjścia."""
+    sejf_dir = znajdz_sejf(args.path)
+    wyjatki = wczytaj_wyjatki(sejf_dir.parent, args.ignore)
+    zakres: set[str] | None = None
+    if args.changed or args.files:
+        zakres = ostatnio_zmienione(sejf_dir) if args.changed else set()
+        zakres |= wskazane_pliki(sejf_dir, args.files)
+    sejf = Sejf(sejf_dir, wyjatki)
+    if args.fix:
+        return napraw_pauzy(sejf, wyjatki, zakres, args.write), 0
+    sprawdzone, uwagi = audytuj(sejf, wyjatki, zakres)
+    if not args.files:  # --files pyta tylko o wskazane notatki
+        uwagi += sprawdz_otoczenie(sejf_dir)
+    raport = jako_json if args.json else jako_tekst
+    return raport(sejf_dir, sprawdzone, uwagi), 1 if uwagi else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parsuj_argumenty(argv)
-    sejf_dir = args.path if args.path else znajdz_sejf_dir()
-
-    if not sejf_dir.exists():
-        print(f"❌ Błąd: Katalog sejfu nie istnieje: {sejf_dir}")
-        return 1
-
-    target_files: set[Path] | None = None
-    if args.files or args.changed:
-        target_files = set()
-        if args.files:
-            target_files |= normalizuj_celowe_pliki(sejf_dir, args.files)
-        if args.changed:
-            target_files |= wykryj_zmienione_pliki(sejf_dir)
-        if not target_files:
-            if args.json:
-                print(json.dumps({"vault": str(sejf_dir), "scanned_notes": 0, "issue_count": 0, "issues": []}, ensure_ascii=False, indent=2))
-            else:
-                print("✨ Brak zmienionych lub wskazanych plików .md do sprawdzenia.")
-            return 0
-
     try:
-        index, issues = audytuj_sejf(sejf_dir, ignore_patterns=args.ignore, target_files=target_files)
-    except ValueError as exc:
-        print(f"❌ Błąd: {exc}")
-        return 1
-
-    if args.json:
-        payload = {
-            "vault": str(sejf_dir),
-            "scanned_notes": len(index.md_files),
-            "issue_count": len(issues),
-            "issues": [{"rule": i.rule, "file": i.file, "detail": i.detail} for i in issues],
-        }
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
-    else:
-        drukuj_raport(index, issues)
-
-    return 1 if issues else 0
+        tekst, kod = wykonaj(args)
+    except BladSejfu as blad:
+        print(f"Błąd: {blad}", file=sys.stderr)
+        return 2
+    except OSError as blad:
+        print(f"Błąd: {blad.strerror}: {blad.filename}", file=sys.stderr)
+        return 2
+    sys.stdout.write(tekst)
+    return kod
 
 
 if __name__ == "__main__":

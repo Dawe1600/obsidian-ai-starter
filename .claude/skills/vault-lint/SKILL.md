@@ -19,6 +19,9 @@ python .agents/scripts/vault_lint.py
 
 # Szybki audyt tylko świeżo edytowanych notatek (po każdej edycji)
 python .agents/scripts/vault_lint.py --changed
+
+# Podgląd zamiany pauz na łączniki (zapis dopiero z --write)
+python .agents/scripts/vault_lint.py --fix
 ```
 
 *Zasada fallbacku:* Jeśli Python nie jest zainstalowany w systemie, przeprowadź audyt ręcznie na plikach Markdown w katalogu `sejf/`, sprawdzając poniższe reguły.
@@ -32,7 +35,7 @@ python .agents/scripts/vault_lint.py --changed
    * Tylko `Pulpit.md` linkuje do głównych hubów. Naruszenia są flagowane jako błędy niszczące czytelność grafu powiązań.
 
 2. **Martwe Wikilinki:**
-   * Wykrywa odnośniki w formacie `[[Nazwa Notatki]]`, które nie wskazują na żaden istniejący plik w `sejf/`.
+   * Wykrywa odnośniki w formacie `[[Nazwa Notatki]]`, które nie wskazują na żaden istniejący plik w `sejf/`. Przy literówce raport podpowiada najbardziej podobną notatkę.
 
 3. **Osierocone Notatki (Orphans):**
    * Pliki, do których nie prowadzi żaden odnośnik z innych notatek i które same nigdzie nie linkują. Każda notatka powinna być wpięta w sieć wiedzy.
@@ -69,7 +72,7 @@ Stałe wyjątki od reguł zapisuj w `.agents/sejf-wyjatki.txt` (nazwa reguły i 
    * Dla naruszeń Pulpitu: zaproponuj usunięcie linku `[[Pulpit]]` lub zastąpienie go linkiem do właściwego huba kategorii.
    * Dla martwych wikilinków: zapytaj czy utworzyć brakującą notatkę ze szablonu, czy poprawić literówkę w nazwie.
    * Dla osieroconych notatek: zaproponuj powiązanie ich z odpowiednim projektem lub bazą wiedzy.
-   * Dla błędów Mermaid i pauz: popraw je automatycznie w plikach.
+   * Dla błędów Mermaid: popraw je w plikach. Dla pauz: pokaż podgląd `--fix`, a po zgodzie użytkownika zapisz przez `--fix --write`.
    * Dla danych wrażliwych: zapytaj użytkownika, czy usunąć numer z notatki (zostaje też w historii Gita).
    * Dla przekroczonego limitu `MEMORY.md`: przenieś szczegóły do notatek w sejfie lub do `.agents/memory/`.
 3. **Akceptacja i wdrożenie:** Po potwierdzeniu przez użytkownika wprowadź poprawki bezpośrednio w plikach sejfu.

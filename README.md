@@ -143,7 +143,7 @@ flowchart TD
 
 W folderze `.agents/scripts/` znajdują się gotowe narzędzia w standardowym Pythonie 3 (zero zewnętrznych instalacji `pip`):
 * `daily_note.py`: tworzy notatkę dzienną w `sejf/Daily Notes/YYYY-MM-DD.md` z szablonu `sejf/Baza Wiedzy/Szablony/Szablon Notatki Dziennej.md` (zmienne Obsidian Templates: `{{date}}`, `{{date:FORMAT}}`, `{{time}}`, `{{title}}`).
-* `vault_lint.py`: błyskawiczny linter spójności sejfu. Sprawdza higienę grafu (brak linków zwrotnych do Pulpitu), wykrywa martwe wikilinki, osierocone notatki, brakujące tagi, niecytowane nawiasy w etykietach Mermaid, zakazane pauzy, numery PESEL i kont bankowych, brak dzisiejszej notatki oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 9 KB`). Stałe wyjątki wpisujesz w `.agents/sejf-wyjatki.txt`. Flagi `--changed` (pliki niezacommitowane i z commitów z ostatnich 24 godzin) i `--files` (wskazane pliki) pozwalają sprawdzić wyłącznie świeżo edytowane notatki.
+* `vault_lint.py`: błyskawiczny linter spójności sejfu. Sprawdza higienę grafu (brak linków zwrotnych do Pulpitu), wykrywa martwe wikilinki, osierocone notatki, brakujące tagi, niecytowane nawiasy w etykietach Mermaid, zakazane pauzy, numery PESEL i kont bankowych, brak dzisiejszej notatki oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 9 KB`). Stałe wyjątki wpisujesz w `.agents/sejf-wyjatki.txt`. Flagi `--changed` (pliki niezacommitowane i z commitów z ostatnich 24 godzin) i `--files` (wskazane pliki) pozwalają sprawdzić wyłącznie świeżo edytowane notatki, a `--fix` pokazuje zamianę pauz na łączniki (zapis dopiero z `--write`). Ten sam linter jako szybki, samodzielny program: [sejf-cli](https://github.com/Dawe1600/sejf-cli).
 * `sync_skills.py`: kopiuje skille z `.agents/skills/` (źródło prawdy) do `.claude/skills/`, gdzie szuka ich Claude Code. Uruchom po dodaniu lub edycji skilla.
 
 Uruchomienie w terminalu:
@@ -156,6 +156,9 @@ python .agents/scripts/vault_lint.py
 
 # Audyt tylko zmienionych notatek (szybki check po edycji)
 python .agents/scripts/vault_lint.py --changed
+
+# Podgląd zamiany pauz na łączniki (zapis: --fix --write)
+python .agents/scripts/vault_lint.py --fix
 
 # Odświeżenie kopii skilli dla Claude Code
 python .agents/scripts/sync_skills.py

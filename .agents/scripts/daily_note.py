@@ -132,13 +132,13 @@ def generuj_notatke(sejf_dir: Path, teraz: datetime) -> int:
     docelowy_plik = daily_dir / f"{data_iso}.md"
 
     if docelowy_plik.exists():
-        print(f"ℹ️  Notatka dzienna na dzień {data_iso} już istnieje:")
+        print(f"Notatka dzienna na dzień {data_iso} już istnieje:")
         print(f"   -> {docelowy_plik}")
         return 0
 
     szablon = sciezka_szablonu(sejf_dir)
     if not szablon.is_file():
-        print("❌ Nie znaleziono szablonu notatki dziennej:")
+        print("Nie znaleziono szablonu notatki dziennej:")
         print(f"   -> {szablon}")
         print("   Przywróć plik lub ustaw szablon w Obsidianie (Ustawienia: Notatki dzienne).")
         return 1
@@ -146,7 +146,7 @@ def generuj_notatke(sejf_dir: Path, teraz: datetime) -> int:
     tresc = renderuj_szablon(szablon.read_text(encoding="utf-8"), teraz, data_iso)
     docelowy_plik.parent.mkdir(parents=True, exist_ok=True)
     docelowy_plik.write_text(tresc, encoding="utf-8")
-    print("✅ Sukces: Wygenerowano nową notatkę dzienną:")
+    print("Wygenerowano nową notatkę dzienną:")
     print(f"   Plik: {docelowy_plik.name}")
     print(f"   Ścieżka: {docelowy_plik}")
     return 0
