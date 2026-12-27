@@ -1,200 +1,117 @@
-# 🧠 Sejfmate: agent AI w Twoim sejfie Obsidian
+# Sejfmate
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Obsidian](https://img.shields.io/badge/Obsidian-v1.0+-7C3AED.svg?logo=obsidian&logoColor=white)](https://obsidian.md)
-[![Python](https://img.shields.io/badge/Python-3.8+-3776AB.svg?logo=python&logoColor=white)](https://python.org)
-[![Architektura](https://img.shields.io/badge/Architektura-Zero_Lock--in-orange.svg)]()
+Szablon sejfu Obsidian, w którym agent AI prowadzi notatki, zadania i własną pamięć w zwykłych plikach Markdown.
+
+[English](README.en.md)
+
+[![CI](https://github.com/Dawe1600/sejfmate/actions/workflows/ci.yml/badge.svg)](https://github.com/Dawe1600/sejfmate/actions/workflows/ci.yml)
+[![Licencja: MIT](https://img.shields.io/badge/licencja-MIT-green.svg)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8+-3776AB.svg)](docs/struktura.md#skrypty)
 
 ![Baner Sejfmate](assets/banner.svg)
 
-> Gotowy, modularny szablon łączący Twój lokalny sejf notatek **Obsidian** z autonomicznym **Agentem AI** (np. Antigravity, Claude Code, Cursor, Windsurf) i dowolnym wybranym modelem.
->
-> ✅ Przetestowane w **Antigravity** na modelu **Gemini Flash 3.8** oraz w **OpenCode** na modelu **MiMo-V2.6-Flash Free**.
+## Co potrafi
 
-Projekt nazywał się wcześniej `obsidian-ai-starter`.
+- **Konfiguracja w rozmowie:** agent pyta o rolę, potrzeby i styl pracy, a potem tworzy foldery, Pulpit i swój profil.
+- **Zapis ustaleń:** decyzje, zadania i procedury trafiają do właściwych notatek, a przebieg dnia do notatki dziennej.
+- **Pamięć między sesjami:** krótki indeks z profilem i preferencjami, szczegóły w osobnych plikach.
+- **Nagrania ze spotkań:** transkrypcja, podsumowanie i lista zadań, jeśli wybrany model odczytuje pliki audio.
+- **Kontrola porządku:** linter wykrywa między innymi martwe linki, osierocone notatki, brak tagów oraz numery PESEL i kont.
 
----
+![Pulpit i drzewo folderów w Obsidianie](assets/pulpit.png)
 
-## 📸 Podgląd w Działaniu
+*Sejf demo z przykładowymi danymi.*
 
-### 1. Centrum Dowodzenia i Współpraca z Agentem AI
-Twój sejf posiada uporządkowany Pulpit wejściowy, a asystent AI na bieżąco odczytuje zadania, aktualizuje projekty, przetwarza nagrania ze spotkań i rejestruje nową wiedzę w czystym formacie Markdown:
+## Szybki start
 
-![Podgląd Pulpitu i Agenta](assets/dashboard-preview.svg)
+1. Sklonuj repozytorium albo pobierz ZIP z zakładki [Releases](https://github.com/Dawe1600/sejfmate/releases) i rozpakuj go.
 
-### 2. Czysty Graf Powiązań (Higiena Grafu Wiedzy)
-Koniec z chaotycznymi pajęczynami, w których każda notatka linkuje bezsensownie do strony głównej. Zastosowano ścisłą regułę hierarchii: `Pulpit` łączy się wyłącznie z hubami kategorii, a notatki szczegółowe łączą się horyzontalnie między sobą:
+   ```bash
+   git clone https://github.com/Dawe1600/sejfmate.git
+   ```
 
-![Podgląd Grafu Obsidian](assets/graph-preview.svg)
+2. Otwórz **główny folder** (ten z `.agents/` i `sejf/`) w narzędziu agencyjnym, na przykład Antigravity, OpenCode, Claude Code lub Cursor.
+3. Napisz pierwszą wiadomość, na przykład „Cześć, zaczynamy!”. Agent przeprowadzi wywiad w trzech krokach i skonfiguruje sejf. Usunie też folder `assets/` z grafikami tego README.
+4. W Obsidianie wybierz „Otwórz folder jako sejf” i wskaż podfolder **`sejf/`**.
 
----
+Szablon przetestowano w Antigravity na modelu Gemini Flash 3.8 oraz w OpenCode na modelu MiMo-V2.6-Flash Free.
 
-## 🏗️ Architektura: Separacja Logiki od Danych (Separation of Concerns)
-
-Większość poradników uczy wrzucania plików konfiguracyjnych bezpośrednio do sejfu notatek. W tym szablonie zastosowano czystą architekturę inżynierską:
+## Jak to działa
 
 ```text
-WORKSPACE/
-├── .agents/                      <-- 🤖 Warstwa operacyjna (Mózg Agenta)
-│   ├── SOUL.md                   # Tożsamość, charakter i styl asystenta
-│   ├── AGENTS.md                 # Kodeks i zasady postępowania agenta
-│   ├── MEMORY.md                 # Pamięć długoterminowa asystenta (krótki indeks)
-│   ├── memory/                   # Tematyczne pliki pamięci, czytane na żądanie
-│   ├── sejf-wyjatki.txt          # Stałe wyjątki od reguł lintera
-│   ├── scripts/                  # Automatyzacje i skrypty w Pythonie (zero zewnętrznych zależności)
-│   │   ├── daily_note.py         # Generator notatki dziennej z szablonu w sejfie
-│   │   ├── vault_lint.py         # Linter higieny grafu, wikilinków, Mermaid, typografii i rozmiaru pamięci
-│   │   └── sync_skills.py        # Kopia skilli do .claude/skills/ (Claude Code)
-│   └── skills/                   # Specjalistyczne umiejętności agenta
-│       ├── setup/                # Kreator pierwszego uruchomienia i rekonfiguracji
-│       ├── obsidian-manager/     # Standardy formatowania, higiena grafu i wikilinki
-│       ├── grilling/             # Uniwersalny wywiad decyzyjny z rekomendacjami
-│       ├── meeting-processor/    # Transkrypcje i podsumowania nagrań ze spotkań/wykładów
-│       └── vault-lint/           # Narzędzie audytu i naprawy spójności sejfu
-│
-├── .claude/
-│   ├── settings.json             # Hook SessionStart: wczytuje MEMORY.md na starcie sesji
-│   └── skills/                   <-- 🪞 Lustrzana kopia .agents/skills/ dla Claude Code
-│
-├── sejf/                         <-- 📓 Czysty Sejf Obsidian (Twoje Dane)
-│   ├── .obsidian/                # Prekonfigurowane ustawienia (załączniki, Daily Notes)
-│   ├── Pulpit.md                 # Główny dashboard i centrum dowodzenia
-│   ├── Zadania/                  # Aktywne listy zadań i checklisty
-│   ├── Projekty/                 # Notatki projektowe
-│   ├── Baza Wiedzy/              # Procedury, szablony i poradnik synchronizacji Git (PC + Mobile)
-│   ├── Spotkania/                # Podsumowania, transkrypcje i nagrania audio
-│   ├── Daily Notes/              # Notatki dzienne
-│   └── _zasoby/                  # Dedykowany folder na wszystkie zrzuty ekranu i obrazy
-│
-├── assets/                       # Grafiki demonstracyjne README (usuwane automatycznie po setupie)
-├── .gitignore                    # Ochrona przed wyciekiem sekretów (.env), cache i ciężkich plików audio
-└── README.md
+sejfmate/
+├── .agents/     # reguły, profil, pamięć, skille i skrypty agenta
+├── .claude/     # hook pamięci i kopia skilli dla Claude Code
+├── sejf/        # notatki: ten folder otwierasz w Obsidianie
+├── docs/        # dokumentacja
+└── tests/       # testy
 ```
-
-### Przepływ Informacji w Systemie
 
 ```mermaid
-flowchart TD
-    subgraph AgentWorkspace["🤖 Warstwa Agenta (.agents/)"]
-        direction TB
-        Soul["🎭 SOUL.md<br/>Tożsamość, ton i styl"]
-        Agents["📜 AGENTS.md<br/>Reguły i procedury"]
-        Memory["🧠 MEMORY.md + memory/<br/>Indeks i pliki tematyczne"]
-        Tools["🛠️ scripts/ & skills/<br/>daily_note, vault_lint, meeting-processor"]
-    end
-
-    subgraph Narzedzie["⚡ Środowisko Agencyjne (Antigravity / Claude Code / Cursor / Windsurf)"]
-        direction TB
-        Prompt["Czat z użytkownikiem & Wykonywanie zadań"]
-    end
-
-    subgraph ObsidianVault["📓 Sejf Obsidian (sejf/)"]
-        direction TB
-        Pulpit["🎯 Pulpit.md<br/>Jedyny Punkt Wejścia"]
-        subgraph Huby["Huby Kategorii"]
-            direction LR
-            Zadania["📝 Zadania/"]
-            Projekty["🚀 Projekty/"]
-            Wiedza["📚 Baza Wiedzy/"]
-            Spotkania["🎙️ Spotkania/"]
-            Daily["📅 Daily Notes/"]
-        end
-    end
-
-    Prompt <-->|"1. Odczyt tożsamości i pamięci"| AgentWorkspace
-    Prompt <-->|"2. Odczyt i automatyczny zapis notatek"| ObsidianVault
-    Pulpit -->|"Nawigacja hubów (brak pętli zwrotnych)"| Huby
+flowchart LR
+    U["Ty"] <-->|"rozmowa"| N["Narzędzie agencyjne"]
+    N <-->|"reguły, pamięć, skille"| A[".agents/"]
+    N <-->|"odczyt i zapis notatek"| S["sejf/"]
+    O["Obsidian"] <-->|"przeglądanie i edycja"| S
 ```
 
-### Dlaczego taki podział?
-1. **Czystość w Obsidianie:** W aplikacji Obsidian otwierasz podfolder `sejf/`. Twój graf powiązań i drzewo plików są wolne od technicznych skryptów, logów i reguł, a wszystkie grafiki i zrzuty ekranu lądują automatycznie w `sejf/_zasoby/`.
-2. **Higiena grafu wiedzy i walidacja Mermaid:** Zastosowano regułę czystego grafu (`Pulpit` łączy się wyłącznie z hubami kategorii), a wbudowany linter `vault_lint.py` pilnuje poprawnych wikilinków, tagów, cytowania nawiasów w diagramach Mermaid (`|"..."|`) oraz czystej typografii (brak pauz `—`/`–`).
-3. **Przetwarzanie nagrań audio (`meeting-processor`):** Wrzuć nagranie ze spotkania, szkolenia lub wykładu (`.m4a`, `.mp3`, `.wav`), a agent wygeneruje ustrukturyzowaną transkrypcję, podsumowanie z diagramem Mermaid i tabelą zadań (Action Items) oraz automatycznie dopisze zadania do Twojej listy.
-4. **Pamięć jako indeks (`MEMORY.md` + `memory/`):** `MEMORY.md` to krótki indeks (profil, preferencje, stan obszarów), a szczegóły leżą w plikach tematycznych i w notatkach, które agent czyta tylko w razie potrzeby. W Claude Code indeks wczytuje się sam na starcie sesji (hook `SessionStart`), w innych narzędziach agent czyta go zgodnie z `AGENTS.md`. Linter pilnuje limitu `9 KB`, bo dłuższy wynik hooka zostałby ucięty.
-5. **Gotowa synchronizacja PC + Telefon (Zero Lock-in):** W `sejf/Baza Wiedzy/` znajdziesz gotową instrukcję bezpłatnej synchronizacji sejfu między wieloma komputerami i telefonem (iOS / Android) przez prywatne repozytorium GitHub i wtyczkę Obsidian Git, wraz z pancernym `.gitignore` chroniącym przed wrzuceniem kluczy czy ciężkich plików audio.
+Pliki agenta leżą w `.agents/`, a notatki w `sejf/`, więc skrypty i reguły nie trafiają do drzewa plików ani do grafu w Obsidianie. Pamięć to indeks `MEMORY.md` i pliki tematyczne czytane w razie potrzeby. W Claude Code indeks wczytuje hook na starcie sesji, w innych narzędziach agent czyta go zgodnie z regułami.
 
----
+W grafie obowiązuje jedna zasada: Pulpit linkuje tylko do głównych notatek kategorii, a żadna notatka nie linkuje z powrotem do Pulpitu.
 
-## 🚀 Szybki Start w 3 Krokach
+![Graf powiązań sejfu demo w Obsidianie](assets/graf.png)
 
-### Krok 1: Pobierz szablon
-* **Opcja A (Git):** Sklonuj repozytorium na swój dysk:
-  ```bash
-  git clone https://github.com/Dawe1600/sejfmate.git
-  ```
-* **Opcja B (Bez Gita: ZIP):** Pobierz najnowszą paczkę z zakładki [Releases](https://github.com/Dawe1600/sejfmate/releases) lub kliknij zielony przycisk **`<> Code`** -> **Download ZIP** na samej górze strony i rozpakuj archiwum w wybranym miejscu na dysku.
+*Sejf demo. Kolory według folderów ustawiono w opcjach grafu, domyślnie graf jest szary.*
 
-> [!TIP] Samoczyszczące środowisko
-> Nie musisz ręcznie usuwać grafik demonstracyjnych. Po przeprowadzeniu konfiguracji w Kroku 2, asystent AI automatycznie usunie zbędne materiały demonstracyjne (`assets/`), pozostawiając idealnie czysty sejf.
+## Skrypty
 
-### Krok 2: Otwórz Workspace i Skonfiguruj Asystenta
-1. Uruchom swoje narzędzie agencyjne (np. **Antigravity**, **Cursor**, **Claude Code**, **Cline**, **Windsurf** itp.).
-2. Jako katalog roboczy (Workspace) otwórz **główny folder projektu** (ten zawierający zarówno `.agents/`, jak i `sejf/`).
-3. Wybierz swój preferowany model (np. Claude, Gemini, GPT lub model lokalny).
-4. Napisz dowolną pierwszą wiadomość (np. *„Cześć, zacznijmy!”*).
-   * Agent automatycznie wykryje pierwsze uruchomienie, uruchomi wbudowany skill `setup`, przeprowadzi krótki wywiad w 3 krokach i sam zbuduje strukturę sejfu oraz skonfiguruje pliki `SOUL.md` i `MEMORY.md`.
+Wymagają Pythona 3.8+ i niczego poza biblioteką standardową.
 
-### Krok 3: Otwórz Sejf w Obsidianie
-1. Uruchom program **Obsidian**.
-2. Kliknij **Otwórz folder jako sejf** (Open folder as vault).
-3. Wskaż podfolder `sejf/` i ciesz się gotowym, spersonalizowanym centrum dowodzenia!
+| Skrypt | Działanie |
+| --- | --- |
+| `daily_note.py` | tworzy dzisiejszą notatkę z szablonu w sejfie |
+| `vault_lint.py` | sprawdza notatki i rozmiar pamięci agenta |
+| `sync_skills.py` | odświeża kopię skilli dla Claude Code |
 
----
-
-## ⚙️ Wbudowane Skrypty i Narzędzia
-
-W folderze `.agents/scripts/` znajdują się gotowe narzędzia w standardowym Pythonie 3 (zero zewnętrznych instalacji `pip`):
-* `daily_note.py`: tworzy notatkę dzienną w `sejf/Daily Notes/YYYY-MM-DD.md` z szablonu `sejf/Baza Wiedzy/Szablony/Szablon Notatki Dziennej.md` (zmienne Obsidian Templates: `{{date}}`, `{{date:FORMAT}}`, `{{time}}`, `{{title}}`).
-* `vault_lint.py`: błyskawiczny linter spójności sejfu. Sprawdza higienę grafu (brak linków zwrotnych do Pulpitu), wykrywa martwe wikilinki, osierocone notatki, brakujące tagi, niecytowane nawiasy w etykietach Mermaid, zakazane pauzy, numery PESEL i kont bankowych, brak dzisiejszej notatki oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 9 KB`). Stałe wyjątki wpisujesz w `.agents/sejf-wyjatki.txt`. Flagi `--changed` (pliki niezacommitowane i z commitów z ostatnich 24 godzin) i `--files` (wskazane pliki) pozwalają sprawdzić wyłącznie świeżo edytowane notatki, a `--fix` pokazuje zamianę pauz na łączniki (zapis dopiero z `--write`). Ten sam linter jako szybki, samodzielny program: [sejf-cli](https://github.com/Dawe1600/sejf-cli).
-* `sync_skills.py`: kopiuje skille z `.agents/skills/` (źródło prawdy) do `.claude/skills/`, gdzie szuka ich Claude Code. Uruchom po dodaniu lub edycji skilla.
-
-Uruchomienie w terminalu:
 ```bash
-# Generator notatki dziennej
 python .agents/scripts/daily_note.py
-
-# Audyt higieny całego sejfu
-python .agents/scripts/vault_lint.py
-
-# Audyt tylko zmienionych notatek (szybki check po edycji)
-python .agents/scripts/vault_lint.py --changed
-
-# Podgląd zamiany pauz na łączniki (zapis: --fix --write)
-python .agents/scripts/vault_lint.py --fix
-
-# Odświeżenie kopii skilli dla Claude Code
+python .agents/scripts/vault_lint.py            # cały sejf
+python .agents/scripts/vault_lint.py --changed  # ostatnio zmienione notatki
+python .agents/scripts/vault_lint.py --fix      # podgląd zamiany pauz na łączniki
 python .agents/scripts/sync_skills.py
 ```
 
-> [!TIP] Brak Pythona na komputerze? Żaden problem!
-> Skrypt Pythona to tylko opcjonalne ułatwienie. Twój asystent AI potrafi wykonać dokładnie to samo bezpośrednio w oknie czatu: wystarczy napisać: *„Wygeneruj moją notatkę na dziś”*, a agent utworzy plik sam, bez potrzeby instalowania czegokolwiek.
+Linter istnieje też jako osobny program: [sejf-cli](https://github.com/Dawe1600/sejf-cli).
 
-> [!NOTE] Claude Code na Windowsie
-> Hook wczytujący pamięć potrzebuje Git Basha (instaluje się razem z [Git for Windows](https://git-scm.com/download/win)). Bez niego agent sam przeczyta `MEMORY.md` na podstawie reguły w `AGENTS.md`.
+## Testy i CI
 
-> [!NOTE] Masz sejf ze starszej wersji szablonu?
-> Usuń z `MEMORY.md` sekcję *Historia Zmian Pamięci* (przebieg jest w Git i w notatkach dziennych). Dotychczasowy `MEMORY_ARCHIVE.md` możesz zostawić jako archiwum tylko do odczytu.
+```bash
+python -m unittest discover -s tests -v
+python .agents/scripts/vault_lint.py --path sejf
+python .agents/scripts/sync_skills.py --check
+```
 
----
+[CI](.github/workflows/ci.yml) uruchamia te trzy polecenia na Ubuntu i Windowsie przy każdym pushu i pull requeście: testy, lint sejfu i zgodność kopii skilli.
 
-## ❓ Najczęściej Zadawane Pytania (FAQ)
+## FAQ
 
-### Czy to działa na Windowsie, macOS i Linuksie?
-Tak. Zarówno pliki Markdown w Obsidianie, jak i skrypty w standardowym Pythonie 3 działają w 100% identycznie na każdym systemie operacyjnym.
+**Czy potrzebuję Pythona?** Nie. Bez niego agent wykonuje te same operacje bezpośrednio na plikach. [Instalacja Pythona](docs/struktura.md#instalacja-pythona).
 
-### Czy muszę płacić za modele AI?
-Nie. Możesz korzystać ze środowisk takich jak **Antigravity** na darmowym planie, narzędzi typu **Open Code**, bezpłatnych kluczy API (np. darmowy dostęp do modeli Gemini w Google AI Studio) lub całkowicie darmowych modeli lokalnych uruchomionych na własnym komputerze przez Ollama (np. Llama 3, Qwen).
+**Na jakich systemach to działa?** Skrypty są testowane w CI na Ubuntu i Windowsie. CI nie obejmuje macOS, ale skrypty używają tylko biblioteki standardowej Pythona.
 
-### Gdzie przechowywane są moje notatki i pamięć agenta?
-Wszystkie notatki w sejfie oraz pamięć długoterminowa asystenta (`MEMORY.md`) żyją w 100% na Twoim dysku twardym w otwartym formacie Markdown. Masz pełną kontrolę nad swoimi danymi i zero vendor lock-inu.
+**Gdzie są moje dane?** Notatki i pamięć to pliki Markdown na Twoim dysku. Narzędzie agencyjne może jednak wysyłać czytane treści do dostawcy modelu, więc sprawdź jego zasady.
 
-### Co jeśli nie mam lub nie znam Pythona?
-Nie musisz mieć ani znać Pythona! Twój asystent AI potrafi wykonać wszystkie operacje bezpośrednio na plikach Markdown w oknie czatu. Jeśli jednak chcesz korzystać ze skryptu w tle, możesz zainstalować Pythona w 10 sekund jedną komendą:
-* **Windows (PowerShell):** `winget install Python.Python.3.12`
-* **macOS:** `brew install python`
-* **Linux:** `sudo apt install python3`
+**Ile to kosztuje?** Szablon jest bezpłatny. Koszt narzędzia i modelu zależy od tego, co wybierzesz.
 
----
+## Dokumentacja
 
-## 📄 Licencja & Społeczność
-Szablon jest całkowicie darmowy (licencja MIT). Możesz go dowolnie modyfikować i dopasowywać pod swój workflow.
+- [Linter](docs/linter.md): reguły, flagi, kody wyjścia i wyjątki
+- [Pamięć agenta](docs/pamiec.md): pliki, hook, limit rozmiaru, Windows i starsze wersje
+- [Struktura katalogów](docs/struktura.md): foldery, skille, skrypty i preset dla zespołów
+- [Synchronizacja przez Git](sejf/Baza%20Wiedzy/Synchronizacja%20Sejfu%20%28Git%20-%20PC%20i%20Telefon%29.md): komputery i telefon
+
+## Licencja
+
+[MIT](LICENSE)
+
+Projekt nazywał się wcześniej `obsidian-ai-starter`.
