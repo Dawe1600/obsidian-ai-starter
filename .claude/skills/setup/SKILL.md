@@ -75,7 +75,7 @@ Gdy użytkownik odpowie na pytania z Kroku 3, natychmiast wykonaj operacje na pl
    Nie wpisuj tu reguł pracy: są wyłącznie w `.agents/AGENTS.md`.
 
 4. **Zaktualizuj `.agents/MEMORY.md`:**
-   Uzupełnij profil użytkownika, aktywne obszary, narzędzia, preferencje oraz dodaj wpis startowy w sekcji *Historia Zmian Pamięci*. Zapisuj tylko fakty o użytkowniku, bez kopii reguł z `.agents/AGENTS.md`.
+   Uzupełnij profil użytkownika, aktywne obszary, narzędzia i preferencje. Zapisuj tylko fakty o użytkowniku, bez kopii reguł z `.agents/AGENTS.md`.
 
 5. **Wyczyść pliki demonstracyjne:**
    Jeśli w katalogu głównym istnieje folder `assets/`, usuń go (zawierał wyłącznie grafiki demonstracyjne do podglądu repozytorium na GitHubie, zbędne w prywatnym sejfie).

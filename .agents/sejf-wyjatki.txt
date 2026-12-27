@@ -1,0 +1,3 @@
+# Stałe wyjątki dla vault_lint.py. W linii: nazwa reguły (* = wszystkie) i wzorzec ścieżki w sejfie.
+# Gwiazdka obejmuje też podfoldery. Nazwy reguł pokazuje wynik --json. Przykład:
+# orphan_note  Baza Wiedzy/Kursy/*

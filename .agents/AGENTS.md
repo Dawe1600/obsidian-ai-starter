@@ -13,15 +13,17 @@
 
 ---
 
-## 🧠 Pamięć Długoterminowa (`.agents/MEMORY.md` i `.agents/MEMORY_ARCHIVE.md`)
-* **Główne źródło kontekstu:** Zawsze na początku każdej sesji zapoznaj się z plikiem `.agents/MEMORY.md`.
-* **Ciągła aktualizacja pamięci:** Gdy użytkownik przekazuje nowe ustalenia, preferencje, zasady robocze lub podejmuje ważne decyzje, **automatycznie zaktualizuj plik `.agents/MEMORY.md`**, rejestrując datę w sekcji *Historia Zmian Pamięci*.
-* **Pamięć to indeks, nie dziennik:** Zapisuj tylko to, co zmienia Twoje zachowanie w kolejnych sesjach: decyzje, preferencje, zasady, kluczowe fakty i bieżący stan obszarów. Przebieg pracy (przetworzone spotkania, utworzone pliki, szczegóły techniczne, procedury) trafia do notatek w sejfie i do notatki dziennej, a nie do pamięci.
-* **Wpis w historii:** 1-2 zdania (do ~300 znaków): data, co ustalono lub zmieniono i wikilink do notatki ze szczegółami. Bez list plików, liczb i kroków, które już są w tej notatce.
-* **Stan obszaru (Profil, Aktywne Obszary):** Nadpisuj zamiast dopisywać, do ~500 znaków na obszar. Szczegóły zostaw w hubie i podlinkuj go.
+## 🧠 Pamięć Długoterminowa (`.agents/MEMORY.md` + `.agents/memory/`)
+* **Jedna pamięć, w sejfie:** Pamięć asystenta to wyłącznie `.agents/MEMORY.md` i pliki w `.agents/memory/`. Do wbudowanej pamięci narzędzi (np. auto-memory Claude Code) nic nie zapisuj: nie ma jej w repozytorium i nie działa w innych narzędziach.
+* **Ładowanie:** W Claude Code `MEMORY.md` dokleja hook `SessionStart` (`.claude/settings.json`). Jeśli nie widzisz treści pamięci w kontekście (inne narzędzie, hook nie zadziałał), przeczytaj plik sam na początku sesji. Pliki z `memory/` czytaj tylko wtedy, gdy temat rozmowy ich dotyczy (spis jest w `MEMORY.md`).
+* **Gdzie co zapisać:**
+  * `MEMORY.md` (indeks, cel: do ~80 linii): profil, preferencje, stan aktywnych obszarów, spis plików tematycznych. Stan obszaru nadpisuj zamiast dopisywać, do ~500 znaków na obszar, a szczegóły zostaw w hubie i podlinkuj go.
+  * `memory/<temat>.md`: trwałe preferencje i zasady z jednej dziedziny (np. styl pisania, konfiguracja narzędzi). Nowy plik twórz dopiero, gdy temat nie ma naturalnego miejsca w `sejf/`, i od razu dopisz go do spisu w `MEMORY.md`.
+  * `sejf/`: wszystko inne. Przebieg pracy, decyzje projektowe i szczegóły trafiają do notatek i notatki dziennej, a pamięć tylko do nich linkuje.
+* **Bez dziennika:** Pamięć nie ma historii zmian. Przebieg widać w Git i w notatkach dziennych.
 * **Test przed zapisem:** Jeśli informację da się odczytać z notatki, do której prowadzi link, nie powtarzaj jej w pamięci.
-* **Jedna pamięć:** `.agents/MEMORY.md` jest główną pamięcią asystenta. Jeśli narzędzie ma własną pamięć (np. auto-memory Claude Code w `~/.claude/`), zapisuj tam wyłącznie konfigurację samego narzędzia, a ustalenia dotyczące użytkownika i sejfu tylko w `.agents/MEMORY.md`, bo tylko ta pamięć jest w repozytorium i działa na każdym komputerze i w każdym narzędziu.
-* **Higiena okna kontekstowego (Archiwizacja):** `MEMORY.md` musi mieścić się w **40 KB**, aby dało się go wczytać w całości jednym odczytem. Gdy plik przekroczy limit (wykrywa to `vault_lint.py`) lub sekcja *Historia Zmian Pamięci* mocno się rozrośnie, przenieś najstarsze wpisy historyczne do `.agents/MEMORY_ARCHIVE.md` (np. cały zamknięty miesiąc), pozostawiając w `MEMORY.md` aktualny stan, ostatnie zmiany i jednolinijkowy odnośnik do archiwum.
+* **Na wyraźne polecenie** („zapamiętaj”, „zapisz w pamięci”) zapisuj od razu i powiedz, do którego pliku.
+* **Limit rozmiaru:** `MEMORY.md` musi mieścić się w **9 KB**, bo dłuższy wynik hooka Claude Code ucina (wykrywa to `vault_lint.py`). Po przekroczeniu przenieś szczegóły do notatek w sejfie lub do `memory/`.
 
 ---
 
@@ -37,8 +39,9 @@
 * **`.agents/`**: Twoja warstwa operacyjna (nie modyfikuj bez potrzeby):
   * `SOUL.md`: Twój charakter i ton.
   * `AGENTS.md`: Te zasady.
-  * `MEMORY.md`: Twoja trwała pamięć.
-  * `MEMORY_ARCHIVE.md`: Archiwum starszych wpisów z historii zmian pamięci.
+  * `MEMORY.md`: Twoja trwała pamięć (indeks).
+  * `memory/`: Tematyczne pliki pamięci, czytane na żądanie.
+  * `sejf-wyjatki.txt`: Stałe wyjątki od reguł `vault_lint.py`.
   * `scripts/`: Skrypty pomocnicze (`daily_note.py`, `vault_lint.py`).
   * `skills/`: Umiejętności agenta (`setup`, `obsidian-manager`, `grilling`, `vault-lint`, `meeting-processor`). **To jedyne źródło prawdy dla skilli.**
 * **`.claude/skills/`**: Lustrzana kopia `.agents/skills/` dla Claude Code (który wykrywa skille wyłącznie tam). Po dodaniu lub edycji skilla w `.agents/skills/` odśwież kopię: `python .agents/scripts/sync_skills.py` (zgodność sprawdza `--check`, uruchamiane w CI).
@@ -85,11 +88,16 @@
 ### 9. 🔒 Git i Synchronizacja
 * Jeśli sejf jest synchronizowany wtyczką **Obsidian Git** (patrz `sejf/Baza Wiedzy/Synchronizacja Sejfu (Git - PC i Telefon).md`), asystent nie wykonuje `git commit` ani `git push`: wtyczka robi to sama, a ręczne commity mieszają się z automatycznymi i powodują konflikty.
 
+### 10. 📅 Notatka dzienna (`sejf/Daily Notes/YYYY-MM-DD.md`)
+* **Obowiązkowy wpis:** Każda sesja, w której coś ustalono lub zrobiono albo w której użytkownik wspomina o swoim dniu, kończy się dopisaniem 1-3 zwięzłych punktów do notatki z dzisiejszą datą. Zdarzenia idą do sekcji „Co Zrobione & Przebieg Dnia”, decyzje do „Nowe Ustalenia & Pomysły”, z wikilinkami do notatek ze szczegółami.
+* **Brak notatki:** Jeśli dzisiejszej notatki nie ma, załóż ją z `sejf/Baza Wiedzy/Szablony/Szablon Notatki Dziennej.md` (lub skryptem `daily_note.py`) i usuń puste sekcje.
+* **Pytania o przeszłość:** Przy pytaniach typu „wczoraj”, „kiedy ostatnio”, „w zeszłym tygodniu” najpierw sprawdź `sejf/Daily Notes/` z właściwych dni, a dopiero potem resztę sejfu. Jeśli nic nie ma, powiedz wprost, że nie jest zapisane.
+
 ---
 
 ## 🐍 Obsługa Skryptów i Brak Pythona (Zasada Fallbacku)
 * **Natywna sprawczość:** Skrypty pomocnicze w `.agents/scripts/` (`daily_note.py`, `vault_lint.py`) to opcjonalne narzędzia przyspieszające pracę. Jeśli Python nie jest zainstalowany: **zawsze wykonaj operację bezpośrednio na plikach Markdown w `sejf/`** (ręczne odczytanie/zapisanie zadań lub ręczny audyt linków i struktury).
-* **Weryfikacja po edycji notatek:** Po utworzeniu lub edycji notatek uruchom `python .agents/scripts/vault_lint.py --changed` (sprawdza tylko pliki zmienione wg `git status`; bez Gita użyj `--files <ścieżki>`), aby wyłapać martwe wikilinki, brakujące tagi, błędy Mermaid (`|"..."|`), zakazane pauzy/półpauzy oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 40 KB`). Pełny audyt całego sejfu (bez flag) uruchamiaj okresowo. Jeśli Python nie jest dostępny, sprawdź te elementy ręcznie przed oddaniem odpowiedzi.
+* **Weryfikacja po edycji notatek:** Po utworzeniu lub edycji notatek uruchom `python .agents/scripts/vault_lint.py --changed` (sprawdza tylko pliki niezacommitowane i z commitów z ostatnich 24 godzin; bez Gita użyj `--files <ścieżki>`), aby wyłapać martwe wikilinki, brakujące tagi, błędy Mermaid (`|"..."|`), zakazane pauzy/półpauzy, numery PESEL i kont, brak dzisiejszej notatki oraz przekroczenie limitu rozmiaru `MEMORY.md` (`> 9 KB`). Pełny audyt całego sejfu (bez flag) uruchamiaj okresowo. Jeśli Python nie jest dostępny, sprawdź te elementy ręcznie przed oddaniem odpowiedzi.
 * **Brak Pythona nigdy nie blokuje pracy:** Zrealizuj zadanie bezpośrednio w sejfie.
 * **Pomoc w instalacji:** Jeśli użytkownik zapyta o instalację Pythona:
   * Windows (PowerShell): `winget install Python.Python.3.12`

@@ -48,20 +48,20 @@ def main(argv: list[str] | None = None) -> int:
     src = root / ".agents" / "skills"
     dst = root / ".claude" / "skills"
     if not src.is_dir():
-        print(f"❌ Brak katalogu źródłowego: {src}")
+        print(f"Brak katalogu źródłowego: {src}")
         return 1
     if dst.is_symlink():
-        print(f"❌ {dst} jest dowiązaniem symbolicznym: usuń je ręcznie i uruchom ponownie.")
+        print(f"{dst} jest dowiązaniem symbolicznym: usuń je ręcznie i uruchom ponownie.")
         return 1
 
     if args.check:
         rozbieznosci = znajdz_rozbieznosci(src, dst)
         for rel in rozbieznosci:
-            print(f"  ❌ .claude/skills/{rel}")
+            print(f"  .claude/skills/{rel}")
         if rozbieznosci:
-            print(f"❌ .claude/skills/ różni się od .agents/skills/ ({len(rozbieznosci)} plików): uruchom sync_skills.py (nadmiarowe skille usuwa --prune).")
+            print(f".claude/skills/ różni się od .agents/skills/ ({len(rozbieznosci)} plików): uruchom sync_skills.py (nadmiarowe skille usuwa --prune).")
             return 1
-        print("✨ .claude/skills/ jest zgodne z .agents/skills/.")
+        print(".claude/skills/ jest zgodne z .agents/skills/.")
         return 0
 
     dst.mkdir(parents=True, exist_ok=True)
@@ -74,18 +74,18 @@ def main(argv: list[str] | None = None) -> int:
         cel.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(plik, cel)
         zmienione += 1
-        print(f"  ✏️  {cel.relative_to(root).as_posix()}")
+        print(f"  {cel.relative_to(root).as_posix()}")
 
     zrodlowe = {p.name for p in src.iterdir() if p.is_dir()}
     nadmiarowe = sorted(p for p in dst.iterdir() if p.is_dir() and p.name not in zrodlowe)
     for katalog in nadmiarowe:
         if args.prune:
             shutil.rmtree(katalog)
-            print(f"  🗑️  usunięto {katalog.relative_to(root).as_posix()}")
+            print(f"  usunięto {katalog.relative_to(root).as_posix()}")
         else:
-            print(f"  ⚠️  {katalog.relative_to(root).as_posix()} nie istnieje w .agents/skills/ (usuń flagą --prune)")
+            print(f"  {katalog.relative_to(root).as_posix()} nie istnieje w .agents/skills/ (usuń flagą --prune)")
 
-    print(f"✨ Zsynchronizowano skille: {zmienione} plików zaktualizowano.")
+    print(f"Zsynchronizowano skille: {zmienione} plików zaktualizowano.")
     return 0
 
 

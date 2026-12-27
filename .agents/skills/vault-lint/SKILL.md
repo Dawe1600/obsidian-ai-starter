@@ -1,6 +1,6 @@
 ---
 name: vault-lint
-description: Audyt higieny sejfu Obsidian. Uruchamiaj na żądanie użytkownika, cyklicznie lub po większych edycjach notatek, aby wykryć naruszenia reguły Pulpitu, martwe wikilinki, osierocone notatki, brakujące tagi, błędy etykiet Mermaid, zakazane pauzy oraz przekroczony limit rozmiaru `MEMORY.md`.
+description: Audyt higieny sejfu Obsidian. Uruchamiaj na żądanie użytkownika, cyklicznie lub po większych edycjach notatek, aby wykryć naruszenia reguły Pulpitu, martwe wikilinki, osierocone notatki, brakujące tagi, błędy etykiet Mermaid, zakazane pauzy, numery PESEL i kont, brak dzisiejszej notatki oraz przekroczony limit rozmiaru `MEMORY.md`.
 ---
 
 # 🧹 Skill: Vault Lint (Audyt Higieny i Spójności Sejfu)
@@ -19,6 +19,9 @@ python .agents/scripts/vault_lint.py
 
 # Szybki audyt tylko świeżo edytowanych notatek (po każdej edycji)
 python .agents/scripts/vault_lint.py --changed
+
+# Podgląd zamiany pauz na łączniki (zapis dopiero z --write)
+python .agents/scripts/vault_lint.py --fix
 ```
 
 *Zasada fallbacku:* Jeśli Python nie jest zainstalowany w systemie, przeprowadź audyt ręcznie na plikach Markdown w katalogu `sejf/`, sprawdzając poniższe reguły.
@@ -32,7 +35,7 @@ python .agents/scripts/vault_lint.py --changed
    * Tylko `Pulpit.md` linkuje do głównych hubów. Naruszenia są flagowane jako błędy niszczące czytelność grafu powiązań.
 
 2. **Martwe Wikilinki:**
-   * Wykrywa odnośniki w formacie `[[Nazwa Notatki]]`, które nie wskazują na żaden istniejący plik w `sejf/`.
+   * Wykrywa odnośniki w formacie `[[Nazwa Notatki]]`, które nie wskazują na żaden istniejący plik w `sejf/`. Przy literówce raport podpowiada najbardziej podobną notatkę.
 
 3. **Osierocone Notatki (Orphans):**
    * Pliki, do których nie prowadzi żaden odnośnik z innych notatek i które same nigdzie nie linkują. Każda notatka powinna być wpięta w sieć wiedzy.
@@ -49,6 +52,17 @@ python .agents/scripts/vault_lint.py --changed
 7. **Zakazane Znaki Pauzy i Półpauzy (Czysta Typografia):**
    * Wykrywa znaki m-dash (`—`) oraz en-dash (`–`) poza blokami kodu, wymuszając stosowanie zwykłych łączników `-` lub dwukropków `:`.
 
+8. **Dane Wrażliwe:**
+   * Wykrywa numery PESEL i polskie numery kont z poprawną cyfrą kontrolną. Raport pokazuje tylko końcówkę: nie przepisuj pełnych numerów do rozmowy.
+
+9. **Brak Dzisiejszej Notatki:**
+   * Zgłaszany, gdy w `sejf/Daily Notes/` są już notatki dzienne, ale nie ma dzisiejszej. Utwórz ją przez `python .agents/scripts/daily_note.py`.
+
+10. **Limit Rozmiaru `MEMORY.md`:**
+    * Plik powyżej 9 KB nie zmieści się w całości w wyniku hooka `SessionStart`.
+
+Stałe wyjątki od reguł zapisuj w `.agents/sejf-wyjatki.txt` (nazwa reguły i wzorzec ścieżki).
+
 ---
 
 ## 🛠️ Procedura Naprawcza po Audycie
@@ -58,6 +72,7 @@ python .agents/scripts/vault_lint.py --changed
    * Dla naruszeń Pulpitu: zaproponuj usunięcie linku `[[Pulpit]]` lub zastąpienie go linkiem do właściwego huba kategorii.
    * Dla martwych wikilinków: zapytaj czy utworzyć brakującą notatkę ze szablonu, czy poprawić literówkę w nazwie.
    * Dla osieroconych notatek: zaproponuj powiązanie ich z odpowiednim projektem lub bazą wiedzy.
-   * Dla błędów Mermaid i pauz: popraw je automatycznie w plikach.
-   * Dla przekroczonego limitu `MEMORY.md` (`> 40 KB`): przenieś najstarsze wpisy *Historii Zmian Pamięci* do `.agents/MEMORY_ARCHIVE.md` (np. cały zamknięty miesiąc).
+   * Dla błędów Mermaid: popraw je w plikach. Dla pauz: pokaż podgląd `--fix`, a po zgodzie użytkownika zapisz przez `--fix --write`.
+   * Dla danych wrażliwych: zapytaj użytkownika, czy usunąć numer z notatki (zostaje też w historii Gita).
+   * Dla przekroczonego limitu `MEMORY.md`: przenieś szczegóły do notatek w sejfie lub do `.agents/memory/`.
 3. **Akceptacja i wdrożenie:** Po potwierdzeniu przez użytkownika wprowadź poprawki bezpośrednio w plikach sejfu.

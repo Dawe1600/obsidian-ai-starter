@@ -106,7 +106,7 @@ Wygeneruj plik `[Temat] - Podsumowanie.md` według wzorcowej struktury:
 Zaraz po zapisaniu plików spotkania:
 1. **Synchronizacja Zadań:** Wyodrębnij zadania przypisane do użytkownika z tabeli Action Items i dopisz je do `sejf/Zadania/Zadania.md` (z wikilinkiem do podsumowania spotkania).
 2. **Aktualizacja Daily Note:** Otwórz notatkę dnia spotkania `sejf/Daily Notes/YYYY-MM-DD.md` (jeśli nie istnieje, utwórz ją z `sejf/Baza Wiedzy/Szablony/Szablon Notatki Dziennej.md` lub skryptem `daily_note.py`) i w sekcji `## 📝 Co Zrobione & Przebieg Dnia` lub `## 💡 Nowe Ustalenia & Pomysły`) dodaj punkt z wikilinkiem do utworzonego podsumowania oraz 1-2 zdaniowym streszczeniem.
-3. **Aktualizacja Projektów i Pamięci:** Jeśli spotkanie dotyczyło konkretnego projektu lub przyniosło nowe procedury do `sejf/Baza Wiedzy/`, zaktualizuj odpowiednie notatki oraz dopisz ważne ustalenia długoterminowe do `.agents/MEMORY.md` (z datą w sekcji *Historia Zmian Pamięci*).
+3. **Aktualizacja Projektów i Pamięci:** Jeśli spotkanie dotyczyło konkretnego projektu lub przyniosło nowe procedury do `sejf/Baza Wiedzy/`, zaktualizuj odpowiednie notatki oraz zaktualizuj stan obszaru w `.agents/MEMORY.md`, jeśli zapadły ustalenia długoterminowe.
 4. **Weryfikacja Jakości (`vault_lint.py`):** Uruchom `python .agents/scripts/vault_lint.py --changed` (lub `--files <utworzone_pliki>`), aby potwierdzić poprawne wikilinki, obecność tagów, cytowanie nawiasów w etykietach Mermaid oraz brak znaków pauzy/półpauzy, bez blokowania się na starszych uwagach w innych folderach.
 
 ---
