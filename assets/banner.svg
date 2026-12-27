@@ -67,9 +67,9 @@
     </g>
 
     <!-- Main Title -->
-    <text x="0" y="75" class="title">Obsidian + AI Agent Starter</text>
+    <text x="0" y="75" class="title">Sejfmate</text>
     <!-- Subtitle -->
-    <text x="0" y="112" class="subtitle">Lokalny sejf notatek z autonomicznym asystentem, trwałą pamięcią i czystym grafem wiedzy.</text>
+    <text x="0" y="112" class="subtitle">Lokalny sejf notatek Obsidian z autonomicznym asystentem, trwałą pamięcią i czystym grafem wiedzy.</text>
   </g>
 
   <!-- Architecture Cards Representation -->
