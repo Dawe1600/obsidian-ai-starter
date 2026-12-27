@@ -8,7 +8,10 @@ Szablon sejfu Obsidian, w którym agent AI prowadzi notatki, zadania i własną 
 [![Licencja: MIT](https://img.shields.io/badge/licencja-MIT-green.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-3776AB.svg)](docs/struktura.md#skrypty)
 
-![Baner Sejfmate](assets/banner.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-pl-dark.svg">
+  <img alt="Sejfmate: sejf Obsidian, który prowadzi za Ciebie agent AI" src="assets/banner-pl-light.svg" width="100%">
+</picture>
 
 ## Co potrafi
 
