@@ -1,15 +1,17 @@
-# 🧠 Obsidian + AI Agent Starter Pack
+# 🧠 Sejfmate: agent AI w Twoim sejfie Obsidian
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Obsidian](https://img.shields.io/badge/Obsidian-v1.0+-7C3AED.svg?logo=obsidian&logoColor=white)](https://obsidian.md)
 [![Python](https://img.shields.io/badge/Python-3.8+-3776AB.svg?logo=python&logoColor=white)](https://python.org)
 [![Architektura](https://img.shields.io/badge/Architektura-Zero_Lock--in-orange.svg)]()
 
-![Obsidian AI Agent Banner](assets/banner.svg)
+![Baner Sejfmate](assets/banner.svg)
 
 > Gotowy, modularny szablon łączący Twój lokalny sejf notatek **Obsidian** z autonomicznym **Agentem AI** (np. Antigravity, Claude Code, Cursor, Windsurf) i dowolnym wybranym modelem.
 >
 > ✅ Przetestowane w **Antigravity** na modelu **Gemini Flash 3.8** oraz w **OpenCode** na modelu **MiMo-V2.6-Flash Free**.
+
+Projekt nazywał się wcześniej `obsidian-ai-starter`.
 
 ---
 
@@ -118,9 +120,9 @@ flowchart TD
 ### Krok 1: Pobierz szablon
 * **Opcja A (Git):** Sklonuj repozytorium na swój dysk:
   ```bash
-  git clone https://github.com/Dawe1600/obsidian-ai-starter.git
+  git clone https://github.com/Dawe1600/sejfmate.git
   ```
-* **Opcja B (Bez Gita: ZIP):** Pobierz najnowszą paczkę z zakładki [Releases](https://github.com/Dawe1600/obsidian-ai-starter/releases) lub kliknij zielony przycisk **`<> Code`** -> **Download ZIP** na samej górze strony i rozpakuj archiwum w wybranym miejscu na dysku.
+* **Opcja B (Bez Gita: ZIP):** Pobierz najnowszą paczkę z zakładki [Releases](https://github.com/Dawe1600/sejfmate/releases) lub kliknij zielony przycisk **`<> Code`** -> **Download ZIP** na samej górze strony i rozpakuj archiwum w wybranym miejscu na dysku.
 
 > [!TIP] Samoczyszczące środowisko
 > Nie musisz ręcznie usuwać grafik demonstracyjnych. Po przeprowadzeniu konfiguracji w Kroku 2, asystent AI automatycznie usunie zbędne materiały demonstracyjne (`assets/`), pozostawiając idealnie czysty sejf.

@@ -186,7 +186,7 @@
         <text x="10" y="4" class="hub-label">Projekty</text>
       </g>
       <!-- Subnodes -->
-      <g transform="translate(820, 150)"><circle cx="0" cy="0" r="4.5" fill="#10b981"/><text x="8" y="3" class="node-label">Obsidian AI Starter</text></g>
+      <g transform="translate(820, 150)"><circle cx="0" cy="0" r="4.5" fill="#10b981"/><text x="8" y="3" class="node-label">Sejfmate</text></g>
       <g transform="translate(860, 220)"><circle cx="0" cy="0" r="3.5" fill="#10b981"/><text x="8" y="3" class="node-label">Faza 1</text></g>
       <g transform="translate(820, 280)"><circle cx="0" cy="0" r="4" fill="#10b981"/><text x="8" y="3" class="node-label">Architektura</text></g>
       <g transform="translate(730, 120)"><circle cx="0" cy="0" r="3" fill="#10b981"/><text x="7" y="3" class="node-label">Karta Projektu</text></g>
