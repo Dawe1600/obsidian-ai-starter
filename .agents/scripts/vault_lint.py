@@ -4,8 +4,7 @@ vault_lint.py - Linter higieny i spójności sejfu Obsidian.
 
 Działa tak samo jak `sejf lint` z https://github.com/Dawe1600/sejf-cli (te same reguły,
 opcje i raport), ale nie wymaga budowania: używa wyłącznie biblioteki standardowej Pythona 3.
-Celowe różnice: limit MEMORY.md (9 KB) i brak uwagi o dzisiejszej notatce, dopóki w sejfie
-nie ma żadnej notatki dziennej.
+Celowa różnica: brak uwagi o dzisiejszej notatce, dopóki w sejfie nie ma żadnej notatki dziennej.
 
 Stałe wyjątki: .agents/sejf-wyjatki.txt, w linii nazwa reguły (* = wszystkie) i wzorzec ścieżki.
 Kod wyjścia: 0 bez uwag, 1 są uwagi, 2 błąd.
