@@ -25,7 +25,7 @@ Pamięć to pliki Markdown w repozytorium, więc działa w różnych narzędziac
 
 Hook w Claude Code na Windowsie potrzebuje Git Basha, który instaluje się razem z [Git for Windows](https://git-scm.com/download/win). Bez niego agent przeczyta `MEMORY.md` sam, na podstawie reguły w `AGENTS.md`.
 
-## Przejście ze starszej wersji szablonu
+## Przejście ze starszej wersji Sejfmate
 
 1. Usuń z `MEMORY.md` sekcję „Historia Zmian Pamięci”. Przebieg pracy jest w Gicie i w notatkach dziennych.
 2. Plik `MEMORY_ARCHIVE.md`, jeśli go masz, możesz zostawić jako archiwum tylko do odczytu.

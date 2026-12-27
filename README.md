@@ -1,6 +1,6 @@
 # Sejfmate
 
-Szablon sejfu Obsidian, w którym agent AI prowadzi notatki, zadania i własną pamięć w zwykłych plikach Markdown.
+Asystent AI pracujący w sejfie Obsidian: prowadzi notatki, zadania i własną pamięć w zwykłych plikach Markdown. To gotowy zestaw plików, który pobierasz i otwierasz w swoim narzędziu agencyjnym, a nie osobna aplikacja.
 
 [English](README.en.md)
 
@@ -37,7 +37,7 @@ Szablon sejfu Obsidian, w którym agent AI prowadzi notatki, zadania i własną 
 3. Napisz pierwszą wiadomość, na przykład „Cześć, zaczynamy!”. Agent przeprowadzi wywiad w trzech krokach i skonfiguruje sejf. Usunie też folder `assets/` z grafikami tego README.
 4. W Obsidianie wybierz „Otwórz folder jako sejf” i wskaż podfolder **`sejf/`**.
 
-Szablon przetestowano w Claude Code, w Antigravity na modelu Gemini Flash 3.8 oraz w OpenCode na modelu MiMo-V2.6-Flash Free.
+Sejfmate przetestowano w Claude Code, w Antigravity na modelu Gemini Flash 3.8 oraz w OpenCode na modelu MiMo-V2.6-Flash Free.
 
 ## Jak to działa
 
@@ -104,7 +104,7 @@ python .agents/scripts/sync_skills.py --check
 
 **Gdzie są moje dane?** Notatki i pamięć to pliki Markdown na Twoim dysku. Narzędzie agencyjne może jednak wysyłać czytane treści do dostawcy modelu, więc sprawdź jego zasady.
 
-**Ile to kosztuje?** Szablon jest bezpłatny. Koszt narzędzia i modelu zależy od tego, co wybierzesz.
+**Ile to kosztuje?** Sejfmate jest bezpłatny. Koszt narzędzia i modelu zależy od tego, co wybierzesz.
 
 ## Dokumentacja
 

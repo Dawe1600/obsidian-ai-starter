@@ -1,6 +1,6 @@
 # Sejfmate
 
-An Obsidian vault template in which an AI agent keeps notes, tasks and its own memory in plain Markdown files.
+An AI assistant that works in your Obsidian vault, keeping notes, tasks and its own memory in plain Markdown files. It is a ready-made set of files that you download and open in your agentic tool, not a separate app.
 
 [Polski](README.md)
 
@@ -14,7 +14,7 @@ An Obsidian vault template in which an AI agent keeps notes, tasks and its own m
 </picture>
 
 > [!IMPORTANT]
-> **The template itself is in Polish.** That covers the agent's rules, the starter notes and everything in `docs/`. The default preferences also tell the agent to write in Polish. This page is a shorter version of the [Polish README](README.md).
+> **Sejfmate itself is in Polish.** That covers the agent's rules, the starter notes and everything in `docs/`. The default preferences also tell the agent to write in Polish. This page is a shorter version of the [Polish README](README.md).
 
 Two names you will see throughout: *sejf* means "vault", and *Pulpit* is the dashboard note where the vault starts.
 
@@ -42,7 +42,7 @@ Two names you will see throughout: *sejf* means "vault", and *Pulpit* is the das
 3. Send a first message, for example "Cześć, zaczynamy!" ("Hi, let's start!"). The agent asks questions in three steps and sets up the vault. It also deletes `assets/`, which only holds the images for this README.
 4. In Obsidian, choose "Open folder as vault" and select the **`sejf/`** subfolder.
 
-The template has been tested in Claude Code, in Antigravity with Gemini Flash 3.8, and in OpenCode with MiMo-V2.6-Flash Free.
+Sejfmate has been tested in Claude Code, in Antigravity with Gemini Flash 3.8, and in OpenCode with MiMo-V2.6-Flash Free.
 
 ## How it works
 
