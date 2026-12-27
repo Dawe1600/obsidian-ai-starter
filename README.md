@@ -61,6 +61,8 @@ W grafie obowiązuje jedna zasada: Pulpit linkuje tylko do głównych notatek ka
 
 ![Graf powiązań sejfu demo w Obsidianie](assets/graf.png)
 
+*Sejf demo. Kolory według folderów ustawiono w opcjach grafu, domyślnie graf jest szary.*
+
 ## Skrypty
 
 Wymagają Pythona 3.8+ i niczego poza biblioteką standardową.

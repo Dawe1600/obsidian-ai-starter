@@ -51,6 +51,8 @@ The dashboard links only to the main note of each category, and no note links ba
 
 ![Graph view of the demo vault in Obsidian](assets/graf.png)
 
+*Demo vault. The folder colours were set in the graph options; by default the graph is grey.*
+
 Notes and memory are files on your disk, but your agentic tool may send what it reads to the model provider, so check that provider's terms.
 
 ## Scripts and tests
